@@ -2,16 +2,16 @@
 Live MCP URL: https://learn-mcp-step-04.step-01-hello-world.workers.dev/mcp
 
 ## What I Built
-Step 03 wale server ko complete MCP server banaya. Tools ko saaf kiya aur Inspector + Claude dono se test kiya.
+Turned the Step 03 server into a complete MCP server. Cleaned up the tools and tested it with both Inspector and Claude.
 
 ## Tools
 - describe_schema / list_tools
 - create_note, list_notes, get_note
 
 ## What I Learned
-- Tool ka naam, description aur input schema kitna important hai
-- AI ko tool samajh aaye iske liye description saaf honi chahiye
+- How important a tool's name, description, and input schema are
+- The description should be clear so the AI can understand the tool
 
 ## Test Results
-- Claude me connect karke notes banaye aur list kiye, sahi chale.
-- Inspector me sab tools green aaye.
+- Connected through Claude, created and listed notes; everything worked correctly.
+- All tools showed green in Inspector.

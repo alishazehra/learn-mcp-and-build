@@ -2,9 +2,9 @@
 Live MCP URL: https://learn-mcp-step-05.step-01-hello-world.workers.dev/mcp
 
 ## What I Built
-Step 04 ka server ab Neon Postgres pe chal raha hai. D1 sirf auth ke liye hai.
+Step 04 server is now running on Neon Postgres. D1 is only for auth.
 KV notes tools ko sales data se replace kar diya hai.
-Server me 3 read-only tools hain:
+The server has 3 read-only tools:
 - describe_schema
 - answer_business_question
 - compare_designs
@@ -12,27 +12,27 @@ Server me 3 read-only tools hain:
 ## Database Design - 1NF, 2NF, 3NF Walkthrough
 
 ### Starting Point: Flat Spreadsheet - staging.flat_sales
-Ek row = ek order line. Har row me customer ka naam, email, city aur product ka naam, category, price repeat ho raha tha.
+One row = one order line. The customer name, email, and city, and the product name, category, and price were repeated in every row.
 Problems:
-- Update Anomaly: Ek customer ki city ek order me Karachi aur doosre me Lahore thi.
-- Insert Anomaly: Naya customer bina order ke add nahi kar sakte the.
-- Delete Anomaly: Order delete karne pe customer ka data bhi delete ho jata tha.
+- Update Anomaly: A customer's city was Karachi in one order and Lahore in another.
+- Insert Anomaly: We could not add a new customer without an order.
+- Delete Anomaly: Deleting an order also deleted the customer's data.
 
 ### 1NF
-Rule: Har cell me sirf ek value ho.
-Fix: Ek cell me kai products wali rows ko alag-alag rows me toda.
+Rule: Each cell should contain only one value.
+Fix: Split rows with multiple products in one cell into separate rows.
 
 ### 2NF
-Rule: Har column poori key pe depend kare, aadhi key pe nahi.
-Fix: Customer ka naam sirf order_id pe, product ka naam sirf product_id pe depend karta tha. Isliye alag tables banaye: customers, products, orders, order_items.
+Rule: Each column should depend on the whole key, not just part of it.
+Fix: The customer name depended only on order_id, and the product name depended only on product_id. So we created separate tables: customers, products, orders, order_items.
 
 ### 3NF
-Rule: Koi column kisi doosre non-key column pe depend na kare.
-Fix: Product ki category ke liye alag categories table banaya.
+Rule: No column should depend on another non-key column.
+Fix: Created a separate categories table for product categories.
 
 ### Copy On Purpose - unit_price
-order_items me unit_price rakha hai, halanki ye 3NF todta hai.
-Reason: Agar catalog me price badal jaye, to purani sale ki price nahi badalni chahiye.
+Kept unit_price in order_items, even though this breaks 3NF.
+Reason: If the catalog price changes, the price of an earlier sale should not change.
 
 ### Final Tables (All with org_id)
 - customers (org_id, customer_id, name, email, city)

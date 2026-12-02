@@ -2,18 +2,18 @@
 Live MCP URL: https://learn-mcp-step-02.step-01-hello-world.workers.dev/mcp
 
 ## What I Built
-Server me state add kiya. Notes save karne ke liye D1 database use kiya.
-Auth add kiya taake sirf apna user apne notes dekh sake.
+Added state to the server. Used a D1 database to save notes.
+Added auth so each user can see only their own notes.
 
 ## Tools
-- create_note - naya note banata hai
-- list_notes - apne notes dikhata hai
+- create_note - creates a new note
+- list_notes - shows the user's own notes
 
 ## What I Learned
-- D1 me table kaise banta hai
-- org_id / user_id se data alag kaise rakhte hain
-- Auth ke baghair koi doosre ka data na dekh sake
+- How to create a table in D1
+- How to keep data separate using org_id / user_id
+- How auth prevents someone from seeing another user's data
 
 ## Test Results
-- Inspector me login karke note banaya, list me dikha.
-- Doosre user ka note nazar nahi aaya.
+- Logged in through Inspector and created a note; it appeared in the list.
+- Another user's note was not visible.
