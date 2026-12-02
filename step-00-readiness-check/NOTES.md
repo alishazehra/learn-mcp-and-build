@@ -17,4 +17,3 @@
 | 5. Coding Agent | Yes | Codex use kar rahi hoon |
 | 6. Cloudflare Account | Pending | Free account Step 01 me banana hai |
 | 7. Book / Lessons | Yes | Step 00 aur Step 01 ka README parh liya |
-
