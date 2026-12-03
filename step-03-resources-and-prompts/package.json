@@ -1,9 +1,10 @@
 {
-  "name": "step-01-hello-world",
+  "name": "step-03-resources-and-prompts",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "test": "node --test",
     "typecheck": "tsc --noEmit",
     "deploy": "wrangler deploy"
   },

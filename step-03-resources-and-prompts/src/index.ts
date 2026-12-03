@@ -48,7 +48,7 @@ function createServer(): McpServer {
 
   server.registerResource(
     "note",
-    new ResourceTemplate("notes://{id}", {
+    new ResourceTemplate("note://{id}", {
       list: async () => {
         const resources: Array<{
           uri: string;
@@ -72,7 +72,7 @@ function createServer(): McpServer {
               if (!metadata) return null;
               const id = entry.name.slice("note:".length);
               return {
-                uri: `notes://${id}`,
+                uri: `note://${id}`,
                 name: metadata.title,
                 description: `Note created ${metadata.createdAt}.`,
                 mimeType: "text/markdown",
@@ -211,12 +211,12 @@ function createServer(): McpServer {
           .trim()
           .min(1, { error: "title cannot be empty; provide 1 to 120 characters." })
           .max(120, { error: "title cannot exceed 120 characters." })
-          .describe("Note title, 1–120 characters after trimming."),
+          .describe("Note title, 1â€“120 characters after trimming."),
         content: z
           .string({ error: "content must be text between 1 and 5,000 characters." })
           .min(1, { error: "content cannot be empty; provide at least one character." })
           .max(5000, { error: "content cannot exceed 5,000 characters." })
-          .describe("Note body, 1–5,000 characters."),
+          .describe("Note body, 1â€“5,000 characters."),
       }),
       outputSchema: noteSchema,
       annotations: {
@@ -249,7 +249,7 @@ function createServer(): McpServer {
         content: [
           {
             type: "text",
-            text: `Created note “${note.title}” with ID ${note.id}.`,
+            text: `Created note â€œ${note.title}â€ with ID ${note.id}.`,
           },
         ],
         structuredContent: note,
@@ -305,7 +305,7 @@ function createServer(): McpServer {
           content: {
             type: "text",
             text: [
-              "Summarize the user's saved notes. Start with list_notes, follow every returned cursor, then read relevant notes with get_note or their notes://{id} resources before writing the summary.",
+              "Summarize the user's saved notes. Start with list_notes, follow every returned cursor, then read relevant notes with get_note or their note://{id} resources before writing the summary.",
               tag
                 ? `Focus on notes related to "${tag}". This server currently has no formal tag metadata, so treat the argument as a topic to match against note titles and contents. Say when no matching notes are found.`
                 : "Cover the notes you find, grouping related points and preserving important decisions and action items.",
@@ -317,31 +317,6 @@ function createServer(): McpServer {
     }),
   );
 
-  server.registerPrompt(
-    "draft_note_from_meeting",
-    {
-      title: "Draft a note from a meeting",
-      description: "Turn meeting notes or a transcript into a proposed saved note.",
-      argsSchema: z.object({
-        meeting_text: z
-          .string()
-          .min(1)
-          .max(12000)
-          .describe("Meeting notes or transcript to turn into a note draft."),
-      }),
-    },
-    ({ meeting_text }) => ({
-      messages: [
-        {
-          role: "user",
-          content: {
-            type: "text",
-            text: `Draft a clear, concise note from this meeting text:\n\n${meeting_text}\n\nFirst use list_notes to check for related context, then read relevant notes with get_note or their notes://{id} resources. Separate decisions, action items, owners, and dates when present; do not invent missing details. Return a suggested title and note body. Do not call create_note yet: show the draft and ask the user before saving it.`,
-          },
-        },
-      ],
-    }),
-  );
   return server;
 }
 

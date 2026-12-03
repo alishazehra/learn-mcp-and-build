@@ -4,6 +4,8 @@ import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { jwt, organization } from "better-auth/plugins";
 import type { D1Database } from "@cloudflare/workers-types";
+import { fetchClientMetadataResource } from "./cimd-transport";
+import { selectedOrganizationClaim } from "./oauth-claims";
 
 export const ISSUER = "https://learn-mcp-step-04.step-01-hello-world.workers.dev";
 export const MCP_RESOURCE = `${ISSUER}/mcp`;
@@ -11,39 +13,23 @@ export const MCP_RESOURCE = `${ISSUER}/mcp`;
 export type AuthEnv = {
   AUTH_DB: D1Database;
   BETTER_AUTH_SECRET: string;
+  BETTER_AUTH_URL?: string;
 };
+
+export function mcpResource(env: Pick<AuthEnv, "BETTER_AUTH_URL">): string {
+  return `${(env.BETTER_AUTH_URL ?? ISSUER).replace(/\/$/, "")}/mcp`;
+}
 
 export function personalCompanySlug(userId: string): string {
   const safeUserId = userId.toLowerCase().replace(/[^a-z0-9-]/g, "-");
   return `personal-${safeUserId}`;
 }
 
-// Limit CIMD lookups to the two client hosts used by this course. Redirects are
-// disabled so a client document cannot redirect the fetch to another origin.
-async function fetchClientMetadataResource(
-  input: RequestInfo | URL,
-  init?: RequestInit,
-): Promise<Response> {
-  const target = new URL(input instanceof Request ? input.url : input.toString());
-  const allowedHosts = new Set(["claude.ai", "chatgpt.com"]);
-  if (
-    target.protocol !== "https:" ||
-    target.port !== "" ||
-    target.username !== "" ||
-    target.password !== "" ||
-    !allowedHosts.has(target.hostname)
-  ) {
-    throw new Error("CIMD fetch is limited to HTTPS metadata on Claude and ChatGPT hosts.");
-  }
-
-  return fetch(new Request(target, { ...init, redirect: "manual" }));
-}
-
 export function createAuth(env: AuthEnv) {
   let ensurePersonalCompany: (user: { id: string; name: string }) => Promise<void> = async () => {};
   const auth = betterAuth({
     database: env.AUTH_DB,
-    baseURL: ISSUER,
+    baseURL: env.BETTER_AUTH_URL ?? ISSUER,
     basePath: "/",
     secret: env.BETTER_AUTH_SECRET,
     emailAndPassword: {
@@ -58,12 +44,44 @@ export function createAuth(env: AuthEnv) {
       mcp({
         loginPage: "/sign-in",
         consentPage: "/consent",
-        resource: MCP_RESOURCE,
+        resource: mcpResource(env),
         scopes: ["openid", "profile", "email", "offline_access", "mcp"],
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationDefaultApplicationType: "infer",
         clientRegistrationDefaultScopes: ["openid", "profile", "email", "offline_access", "mcp"],
+        grantTypes: ["authorization_code", "refresh_token"],
+        // Better Auth 1.7 persists consent reference IDs but does not put one
+        // in JWT access tokens unless this claim is explicitly added.
+        customAccessTokenClaims: ({ referenceId }) => selectedOrganizationClaim(referenceId),
+        postLogin: {
+          page: "/select-company",
+          shouldRedirect: async ({ session, isContinuation }) => {
+            const organizations = await env.AUTH_DB
+              .prepare("SELECT organization.id FROM organization JOIN member ON member.organization_id = organization.id WHERE member.user_id = ?1")
+              .bind(session.userId)
+              .all<{ id: string }>();
+            const activeCompanyIsCurrentMember = organizations.results.some(
+              (company) => company.id === session.activeOrganizationId,
+            );
+            if (!activeCompanyIsCurrentMember) return true;
+            return !isContinuation && organizations.results.length > 1;
+          },
+          consentReferenceId: async ({ session }) => {
+            const organizationId = session.activeOrganizationId;
+            if (typeof organizationId !== "string") {
+              throw new Error("Select a company before authorizing this connector.");
+            }
+            const membership = await env.AUTH_DB
+              .prepare("SELECT 1 AS active FROM member WHERE user_id = ?1 AND organization_id = ?2 LIMIT 1")
+              .bind(session.userId, organizationId)
+              .first<{ active: number }>();
+            if (!membership) {
+              throw new Error("The selected company is no longer available to this user.");
+            }
+            return organizationId;
+          },
+        },
       }),
       cimd({
         fetchClientMetadataResource,
@@ -83,20 +101,20 @@ export function createAuth(env: AuthEnv) {
 
   ensurePersonalCompany = async (user) => {
     const slug = personalCompanySlug(user.id);
-    const existing = await env.AUTH_DB
-      .prepare("SELECT id FROM organization WHERE slug = ?1 LIMIT 1")
-      .bind(slug)
-      .first<{ id: string }>();
+    const existing = await env.AUTH_DB.prepare(
+      "SELECT organization.id FROM organization JOIN member ON member.organization_id = organization.id WHERE member.user_id = ?1 LIMIT 1",
+    ).bind(user.id).first<{ id: string }>();
     if (existing) return;
 
-    // The organization plugin also creates the creator's admin membership.
-    await auth.api.createOrganization({
-      body: {
-        userId: user.id,
-        name: `${user.name}'s company`,
-        slug,
-      },
-    });
+    // Persist the personal company and its creator membership together.
+    const organizationId = crypto.randomUUID();
+    const now = Date.now();
+    await env.AUTH_DB.batch([
+      env.AUTH_DB.prepare("INSERT INTO organization (id, name, slug, createdAt) VALUES (?1, ?2, ?3, ?4)")
+        .bind(organizationId, `${user.name}'s company`, slug, now),
+      env.AUTH_DB.prepare("INSERT INTO member (id, organizationId, userId, role, createdAt) VALUES (?1, ?2, ?3, 'admin', ?4)")
+        .bind(crypto.randomUUID(), organizationId, user.id, now),
+    ]);
   };
 
   return auth;

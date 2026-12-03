@@ -1,0 +1,3 @@
+BETTER_AUTH_URL=https://learn-mcp-step-07.step-01-hello-world.workers.dev
+BETTER_AUTH_SECRET=replace-with-a-new-random-secret
+DATABASE_URL=postgresql://USER:PASSWORD@STEP_07_NEON_BRANCH_HOST/DATABASE?sslmode=require
