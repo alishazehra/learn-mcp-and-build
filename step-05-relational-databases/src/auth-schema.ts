@@ -6,7 +6,7 @@ import { mcp } from "@better-auth/mcp";
 
 // Schema-only config used by Better Auth's CLI to include plugin tables.
 export const auth = betterAuth({
-  baseURL: "https://learn-mcp-step-04.step-01-hello-world.workers.dev",
+  baseURL: "https://learn-mcp-step-05.step-01-hello-world.workers.dev",
   basePath: "/",
   disabledPaths: ["/token"],
   plugins: [
@@ -14,7 +14,7 @@ export const auth = betterAuth({
     mcp({
       loginPage: "/sign-in",
       consentPage: "/consent",
-      resource: "https://learn-mcp-step-04.step-01-hello-world.workers.dev/mcp",
+      resource: "https://learn-mcp-step-05.step-01-hello-world.workers.dev/mcp",
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: "infer",

@@ -3,7 +3,6 @@ import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { jwt, organization } from "better-auth/plugins";
-import type { D1Database } from "@cloudflare/workers-types";
 
 export const ISSUER = "https://learn-mcp-step-05.step-01-hello-world.workers.dev";
 export const MCP_RESOURCE = `${ISSUER}/mcp`;
@@ -71,6 +70,36 @@ export function createAuth(env: AuthEnv) {
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationDefaultApplicationType: "infer",
         clientRegistrationDefaultScopes: ["openid", "profile", "email", "offline_access", "mcp"],
+        // The selected company becomes the verified access token's tenant.
+        customAccessTokenClaims: ({ referenceId }) => referenceId ? { reference_id: referenceId } : {},
+        postLogin: {
+          page: "/select-company",
+          shouldRedirect: async ({ session, isContinuation }) => {
+            const organizations = await env.AUTH_DB
+              .prepare("SELECT organization.id FROM organization JOIN member ON member.organizationId = organization.id WHERE member.userId = ?1")
+              .bind(session.userId)
+              .all<{ id: string }>();
+            const activeCompanyIsCurrentMember = organizations.results.some(
+              (company) => company.id === session.activeOrganizationId,
+            );
+            if (!activeCompanyIsCurrentMember) return true;
+            return !isContinuation && organizations.results.length > 1;
+          },
+          consentReferenceId: async ({ session }) => {
+            const organizationId = session.activeOrganizationId;
+            if (typeof organizationId !== "string") {
+              throw new Error("Select a company before authorizing this connector.");
+            }
+            const membership = await env.AUTH_DB
+              .prepare("SELECT 1 AS active FROM member WHERE userId = ?1 AND organizationId = ?2 LIMIT 1")
+              .bind(session.userId, organizationId)
+              .first<{ active: number }>();
+            if (!membership) {
+              throw new Error("The selected company is no longer available to this user.");
+            }
+            return organizationId;
+          },
+        },
       }),
       cimd({
         fetchClientMetadataResource,

@@ -1,117 +1,116 @@
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { neon } from "@neondatabase/serverless";
 
-const TEST_ORG_ID = process.env.TARGET_ORG_ID ?? "org_test_sales_demo";
+const authDatabaseName = "learn-mcp-step-05-auth";
+const activeCompanySql = `SELECT DISTINCT u.email AS userEmail, s.activeOrganizationId AS organizationId
+FROM session AS s
+JOIN user AS u ON u.id = s.userId
+JOIN member AS m
+  ON m.userId = s.userId
+ AND m.organizationId = s.activeOrganizationId
+WHERE s.activeOrganizationId IS NOT NULL
+  AND s.expiresAt > CAST(strftime('%s', 'now') AS INTEGER) * 1000`;
 
-const customers = [
-  ["10000000-0000-4000-8000-000000000001", "Amara Okafor", "amara.okafor@example.com", "Chicago"],
-  ["10000000-0000-4000-8000-000000000002", "Noah Williams", "noah.williams@example.com", "Austin"],
-  ["10000000-0000-4000-8000-000000000003", "Sofia Patel", "sofia.patel@example.com", "Seattle"],
-  ["10000000-0000-4000-8000-000000000004", "Mateo Rivera", "mateo.rivera@example.com", "Denver"],
-  ["10000000-0000-4000-8000-000000000005", "Grace Kim", "grace.kim@example.com", "Boston"],
-];
-
-const products = [
-  ["20000000-0000-4000-8000-000000000001", "LAP-14", "Alder 14-inch laptop", 1299.00],
-  ["20000000-0000-4000-8000-000000000002", "PHN-PRO", "Pioneer Pro phone", 799.00],
-  ["20000000-0000-4000-8000-000000000003", "MON-27", "Summit 27-inch monitor", 249.00],
-  ["20000000-0000-4000-8000-000000000004", "DOC-USBC", "Universal USB-C dock", 149.00],
-  ["20000000-0000-4000-8000-000000000005", "MSE-WL", "Wireless ergonomic mouse", 29.00],
-  ["20000000-0000-4000-8000-000000000006", "KEY-MECH", "Quiet mechanical keyboard", 89.00],
-  ["20000000-0000-4000-8000-000000000007", "CHR-ERG", "Ergonomic office chair", 329.00],
-  ["20000000-0000-4000-8000-000000000008", "HDP-NC", "Noise-cancelling headset", 199.00],
-];
-
-const orders = [
-  ["30000000-0000-4000-8000-000000000001", customers[0][0], "completed", "2026-01-12T10:15:00.000Z"],
-  ["30000000-0000-4000-8000-000000000002", customers[1][0], "processing", "2026-02-02T14:30:00.000Z"],
-  ["30000000-0000-4000-8000-000000000003", customers[2][0], "shipped", "2026-02-18T09:05:00.000Z"],
-  ["30000000-0000-4000-8000-000000000004", customers[3][0], "completed", "2026-03-07T16:45:00.000Z"],
-  ["30000000-0000-4000-8000-000000000005", customers[4][0], "completed", "2026-03-25T11:20:00.000Z"],
-  ["30000000-0000-4000-8000-000000000006", customers[0][0], "completed", "2026-04-02T13:10:00.000Z"],
-  ["30000000-0000-4000-8000-000000000007", customers[1][0], "pending", "2026-04-15T08:50:00.000Z"],
-  ["30000000-0000-4000-8000-000000000008", customers[2][0], "shipped", "2026-05-01T12:00:00.000Z"],
-  ["30000000-0000-4000-8000-000000000009", customers[3][0], "completed", "2026-05-22T17:25:00.000Z"],
-  ["30000000-0000-4000-8000-000000000010", customers[4][0], "paid", "2026-06-10T10:40:00.000Z"],
-];
-
-const orderItems = [
-  [orders[0][0], 1, products[0][0], 1, 1299.00], [orders[0][0], 2, products[3][0], 1, 149.00], [orders[0][0], 3, products[4][0], 2, 29.00],
-  [orders[1][0], 1, products[1][0], 2, 749.00], [orders[1][0], 2, products[7][0], 2, 199.00],
-  [orders[2][0], 1, products[2][0], 2, 249.00], [orders[2][0], 2, products[5][0], 1, 89.00],
-  [orders[3][0], 1, products[4][0], 3, 29.00], [orders[3][0], 2, products[5][0], 2, 89.00],
-  [orders[4][0], 1, products[6][0], 1, 329.00], [orders[4][0], 2, products[2][0], 1, 249.00],
-  [orders[5][0], 1, products[1][0], 1, 799.00], [orders[5][0], 2, products[7][0], 1, 189.00],
-  [orders[6][0], 1, products[0][0], 1, 1249.00], [orders[6][0], 2, products[7][0], 2, 199.00],
-  [orders[7][0], 1, products[6][0], 2, 319.00], [orders[7][0], 2, products[5][0], 2, 89.00],
-  [orders[8][0], 1, products[3][0], 1, 149.00], [orders[8][0], 2, products[4][0], 2, 29.00],
-  [orders[9][0], 1, products[2][0], 1, 249.00], [orders[9][0], 2, products[5][0], 1, 89.00],
-];
-
-function localDatabaseUrl() {
-  const vars = readFileSync(".dev.vars", "utf8");
-  const line = vars.split(/\r?\n/).find((entry) => entry.startsWith("DATABASE_URL="));
-  return line?.slice("DATABASE_URL=".length).trim().replace(/^(?:"([\s\S]*)"|'([\s\S]*)')$/, (_, doubleQuoted, singleQuoted) => doubleQuoted ?? singleQuoted);
-}
-
-function insertStatement(table, columns, rows, conflictTarget, updates) {
-  const values = [];
-  const groups = rows.map((row) => {
-    const placeholders = row.map((value) => {
-      values.push(value);
-      return `$${values.length}`;
-    });
-    return `(${placeholders.join(", ")})`;
-  });
-  const updateSql = updates.map((column) => `"${column}" = EXCLUDED."${column}"`).join(", ");
-  return {
-    query: `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(", ")}) VALUES ${groups.join(", ")} ON CONFLICT (${conflictTarget.map((column) => `"${column}"`).join(", ")}) DO UPDATE SET ${updateSql}`,
-    values,
-  };
-}
-
-async function upsert(sql, table, columns, rows, conflictTarget, updates, chunkSize = rows.length) {
-  for (let offset = 0; offset < rows.length; offset += chunkSize) {
-    const statement = insertStatement(table, columns, rows.slice(offset, offset + chunkSize), conflictTarget, updates);
-    await sql.query(statement.query, statement.values);
+export function organizationIdsForUserFromD1Output(value, expectedEmail) {
+  const ids = new Set();
+  const email = expectedEmail.trim().toLowerCase();
+  function visit(node) {
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+    } else if (node && typeof node === "object") {
+      if (typeof node.organizationId === "string" && node.organizationId.length > 0 &&
+          typeof node.userEmail === "string" && node.userEmail.trim().toLowerCase() === email) {
+        ids.add(node.organizationId);
+      }
+      for (const child of Object.values(node)) visit(child);
+    }
   }
+  visit(value);
+  return [...ids];
 }
 
-const databaseUrl = process.env.DATABASE_URL ?? localDatabaseUrl();
-if (!databaseUrl) throw new Error("Set DATABASE_URL or add it to .dev.vars before seeding.");
-
-const sql = neon(databaseUrl);
-
-await upsert(sql, "customers", ["org_id", "id", "name", "email", "city"],
-  customers.map(([id, name, email, city]) => [TEST_ORG_ID, id, name, email, city]),
-  ["org_id", "id"], ["name", "email", "city"]);
-
-await upsert(sql, "products", ["org_id", "id", "sku", "name", "unit_price"],
-  products.map(([id, sku, name, unitPrice]) => [TEST_ORG_ID, id, sku, name, unitPrice]),
-  ["org_id", "id"], ["sku", "name", "unit_price"]);
-
-await upsert(sql, "orders", ["org_id", "id", "customer_id", "status", "placed_at"],
-  orders.map(([id, customerId, status, placedAt]) => [TEST_ORG_ID, id, customerId, status, placedAt]),
-  ["org_id", "id"], ["customer_id", "status", "placed_at"]);
-
-await upsert(sql, "order_items", ["org_id", "order_id", "line_number", "product_id", "quantity", "unit_price"],
-  orderItems.map(([orderId, lineNumber, productId, quantity, unitPrice]) => [TEST_ORG_ID, orderId, lineNumber, productId, quantity, unitPrice]),
-  ["org_id", "order_id", "line_number"], ["product_id", "quantity", "unit_price"], 10);
-
-// These use the same org-scoped ordering and limits as the MCP list tools.
-const [customerRows, productRows, orderRows] = await Promise.all([
-  sql.query("SELECT id, name, email, city, created_at AS \"createdAt\" FROM customers WHERE org_id = $1 ORDER BY name, id LIMIT 100 OFFSET 0", [TEST_ORG_ID]),
-  sql.query("SELECT id, sku, name, unit_price AS \"unitPrice\", created_at AS \"createdAt\" FROM products WHERE org_id = $1 ORDER BY name, id LIMIT 100 OFFSET 0", [TEST_ORG_ID]),
-  sql.query("SELECT orders.id, orders.customer_id AS \"customerId\", customers.name AS \"customerName\", orders.status, orders.placed_at AS \"placedAt\" FROM orders INNER JOIN customers ON orders.org_id = customers.org_id AND orders.customer_id = customers.id WHERE orders.org_id = $1 ORDER BY orders.placed_at, orders.id LIMIT 100 OFFSET 0", [TEST_ORG_ID]),
-]);
-
-const counts = {
-  orgId: TEST_ORG_ID,
-  list_customers: customerRows.length,
-  list_products: productRows.length,
-  list_orders: orderRows.length,
-};
-if (counts.list_customers !== 5 || counts.list_products !== 8 || counts.list_orders !== 10) {
-  throw new Error(`Seed verification failed: ${JSON.stringify(counts)}`);
+export function resolveUserActiveOrganization(value, expectedEmail) {
+  if (typeof expectedEmail !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(expectedEmail.trim())) {
+    throw new Error("Set SEED_USER_EMAIL to the email address of the signed-in Step 05 account.");
+  }
+  const ids = organizationIdsForUserFromD1Output(value, expectedEmail);
+  if (ids.length !== 1) {
+    throw new Error(ids.length === 0
+      ? "No unexpired D1 session for SEED_USER_EMAIL has a selected company membership; sign in as that account and select a company first."
+      : "More than one selected company is active for SEED_USER_EMAIL; leave one intended active company session before seeding.");
+  }
+  return ids[0];
 }
-console.log(JSON.stringify(counts));
+
+async function readDatabaseUrl() {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  let contents;
+  try {
+    contents = await readFile(".dev.vars", "utf8");
+  } catch {
+    throw new Error("Set DATABASE_URL or put it in the ignored local .dev.vars file.");
+  }
+  const entry = contents.split(/\r?\n/).find((line) => /^\s*DATABASE_URL\s*=/.test(line));
+  const raw = entry?.slice(entry.indexOf("=") + 1).trim();
+  const value = raw?.replace(/^(['"])(.*)\1$/, "$2");
+  if (!value) throw new Error("DATABASE_URL was not found in .dev.vars.");
+  return value;
+}
+
+async function main() {
+  const userEmail = process.env.SEED_USER_EMAIL;
+  if (!userEmail) throw new Error("Set SEED_USER_EMAIL to the email address of the signed-in Step 05 account.");
+  const databaseUrl = await readDatabaseUrl();
+  const remote = process.env.SEED_AUTH_REMOTE === "1";
+  const wranglerEntry = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
+  const result = spawnSync(process.execPath, [wranglerEntry, "d1", "execute", authDatabaseName, ...(remote ? ["--remote"] : ["--local"]), "--command", activeCompanySql, "--json"], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.status !== 0) {
+    throw new Error(`Could not resolve the ${remote ? "remote" : "local"} Step 05 D1 session: ${result.stderr || result.stdout}`);
+  }
+
+  let organizationId;
+  try {
+    organizationId = resolveUserActiveOrganization(JSON.parse(result.stdout), userEmail);
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new Error("Wrangler returned unreadable D1 output; no sales data was written.");
+    throw error;
+  }
+
+  const db = neon(databaseUrl);
+  await db.query(
+    `INSERT INTO staging.flat_sales
+       (org_id,sale_id,order_id,order_date,customer_name,customer_email,customer_city,product_name,category_name,product_sku,product_price,quantity,status)
+     SELECT $1,source.sale_id,source.order_id,source.order_date,source.customer_name,source.customer_email,source.customer_city,
+            source.product_name,source.category_name,source.product_sku,source.product_price,source.quantity,source.status
+     FROM staging.flat_sales AS source
+     WHERE source.org_id=$2
+       AND NOT EXISTS (SELECT 1 FROM staging.flat_sales AS target WHERE target.org_id=$1 AND target.sale_id=source.sale_id)`,
+    [organizationId, "org_demo"],
+  );
+  const tables = [
+    ["customers", "id,name,email,city,created_at", "org_id,id"],
+    ["categories", "id,name", "org_id,id"],
+    ["products", "id,category_id,sku,name,unit_price,created_at", "org_id,id"],
+    ["orders", "id,customer_id,status,placed_at", "org_id,id"],
+    ["order_items", "order_id,line_number,product_id,quantity,unit_price", "org_id,order_id,line_number"],
+  ];
+  for (const [table, columns, conflict] of tables) {
+    await db.query(
+      `INSERT INTO ${table} (org_id,${columns}) SELECT $1,${columns} FROM ${table} WHERE org_id=$2 ON CONFLICT (${conflict}) DO NOTHING`,
+      [organizationId, "org_demo"],
+    );
+  }
+  console.log(JSON.stringify({ copiedTables: ["staging.flat_sales", ...tables.map(([table]) => table)], destinationResolvedFrom: remote ? "remote D1 active session" : "local D1 active session" }));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : "Sales seed failed.");
+    process.exitCode = 1;
+  });
+}

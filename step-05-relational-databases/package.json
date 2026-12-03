@@ -4,24 +4,29 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "test:integration": "node scripts/test-neon-integration.mjs",
     "deploy": "wrangler deploy",
     "auth:schema": "auth generate --config ./src/auth-schema.ts --adapter drizzle --dialect sqlite --output ./src/auth-schema.generated.ts --yes",
     "db:generate": "drizzle-kit generate --config=drizzle.config.ts --name=better-auth",
     "db:migrate:local": "wrangler d1 migrations apply learn-mcp-step-05-auth --local",
     "db:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-05-auth --remote",
     "db:neon:generate": "drizzle-kit generate --config=drizzle.neon.config.ts",
-    "db:neon:migrate": "drizzle-kit migrate --config=drizzle.neon.config.ts",
+    "db:neon:migrate": "node scripts/migrate-neon.mjs",
     "db:seed:sales": "node scripts/seed-sales.mjs"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
     "@better-auth/mcp": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
     "@neondatabase/serverless": "1.2.2",
-    "better-auth": "1.7.29"
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261125.1",
+    "@types/node": "24.10.1",
     "auth": "1.7.29",
     "drizzle-kit": "0.31.11",
     "drizzle-orm": "0.45.4",

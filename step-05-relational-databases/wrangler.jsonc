@@ -4,14 +4,11 @@
 	"main": "src/index.ts",
 	"compatibility_date": "2026-11-27",
 	"minify": false,
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
 	"d1_databases": [
 		{
 			"binding": "AUTH_DB",
 			"database_name": "learn-mcp-step-05-auth",
-			"database_id": "96ae9a01-139b-47b5-9eef-899a726ff8a4",
+			"database_id": "31ab7a9f-5d20-412b-9aee-0c283a4d1794",
 			"migrations_dir": "migrations"
 		}
 	]
