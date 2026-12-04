@@ -1,0 +1,12 @@
+BETTER_AUTH_URL=https://learn-mcp-step-08.step-01-hello-world.workers.dev
+BETTER_AUTH_SECRET=replace-with-a-fresh-secret
+DATABASE_URL=postgresql://stockroom_connector:apna-strong-password-yahan-likho@ep-long-surf-be8s0ks4-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+STEP_08_SHARED_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/neondb?sslmode=require
+STEP_08_ENTERPRISE_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/step-08-enterprise-db?sslmode=require
+STEP_08_NEON_HOST=replace-with-your-step-08-neon-endpoint-host
+STEP_08_DEV_NEON_HOST=replace-with-your-step-08-development-endpoint-host
+STEP_08_DEV_NEON_BRANCH_ID=replace-with-your-step-08-development-branch-id
+STEP_08_SHARED_ORG_ID=replace-with-the-shared-company-id-from-the-tenant-registry
+STEP_08_ENTERPRISE_ORG_ID=replace-with-the-dedicated-company-id-from-the-tenant-registry
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SHARED_DB=postgresql://stockroom_connector:PASSWORD@HOST/neondb?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_DB=postgresql://stockroom_connector:PASSWORD@HOST/step-08-enterprise-db?sslmode=require

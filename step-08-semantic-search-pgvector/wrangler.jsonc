@@ -1,0 +1,95 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-08",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "minify": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": false,
+      "persist": true
+    }
+  },
+  "d1_databases": [
+    {
+      "database_name": "learn-mcp-step-08-auth",
+      "migrations_dir": "migrations",
+      "database_id": "2976cb6d-fd4b-4404-a666-3d43ac9d8da6",
+      "binding": "AUTH_DB"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "SHARED_DB",
+      "id": "d487ac5aac6d4c84b7451c32602db1b6"
+    },
+    {
+      "binding": "ENTERPRISE_DB",
+      "id": "c05d907e39d74e67905dc5307153f9f1"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TENANT_RATE_LIMITER", "class_name": "TenantRateLimiter" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["TenantRateLimiter"] }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "TENANT_LIMITS",
+      "id": "cd6f27985ad54b77b5b3945c3435be74"
+    }
+  ],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-08.step-01-hello-world.workers.dev"
+  },
+  "env": {
+    "development": {
+      "observability": { "enabled": false },
+      "durable_objects": {
+        "bindings": [
+          { "name": "TENANT_RATE_LIMITER", "class_name": "TenantRateLimiter" }
+        ]
+      },
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["TenantRateLimiter"] }
+      ],
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-08-development.step-01-hello-world.workers.dev"
+      },
+      "d1_databases": [
+        {
+          "database_name": "learn-mcp-step-08-development-auth",
+          "migrations_dir": "migrations",
+          "database_id": "2a3eee6c-c868-4718-a6e7-d7fbd529022c",
+          "binding": "AUTH_DB"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "SHARED_DB",
+          "id": "d487ac5aac6d4c84b7451c32602db1b6"
+        },
+        {
+          "binding": "ENTERPRISE_DB",
+          "id": "c05d907e39d74e67905dc5307153f9f1"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "TENANT_LIMITS",
+          "id": "c251a0a77dc343d38ecfee3a09eb8be0"
+        }
+      ],
+      "ai": { "binding": "AI" }
+    }
+  }
+}
