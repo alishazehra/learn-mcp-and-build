@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { McpServer } from "@modelcontextprotocol/server";
+import { EXTENSION_ID, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
+import { mcpAppServerCapabilities } from "../src/widgets/register.ts";
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("existing order and sales tools attach their standard MCP App resources", () => {
   const index = source("../src/index.ts");
+  const registration = source("../src/widgets/register.ts");
   assert.match(index, /registerAppTool\(server, "list_orders"/);
   assert.match(index, /registerAppTool\(server, "listOrders"/);
   assert.match(index, /resourceUri: "ui:\/\/stockroom\/orders\.html"/);
@@ -13,8 +17,23 @@ test("existing order and sales tools attach their standard MCP App resources", (
   assert.match(index, /resourceUri: "ui:\/\/stockroom\/sales-chart\.html"/);
   assert.match(index, /registerAppTool\(server, "open_order_form"/);
   assert.match(index, /resourceUri: "ui:\/\/stockroom\/order-form\.html"/);
+  assert.match(index, /_meta: \{ ui: \{ resourceUri \}, "ui\/resourceUri": resourceUri \}/);
+  assert.match(index, /capabilities: mcpAppServerCapabilities/);
+  assert.match(registration, /extensions: \{/);
+  assert.match(registration, /\[EXTENSION_ID\]: \{ mimeTypes: \[RESOURCE_MIME_TYPE\] \}/);
+  assert.match(registration, /_meta: \{ ui \}/);
+  assert.match(registration, /mimeType: RESOURCE_MIME_TYPE, text: html, _meta: \{ ui \}/);
   assert.match(index, /server\.registerTool\("create_order"/);
   assert.match(index, /createOrderForTenant\(client, tenant\.orgId, parsed\.data\)/);
+});
+
+test("the server advertises MCP Apps support during initialization", () => {
+  const server = new McpServer({ name: "widget-test", version: "1" }, {
+    capabilities: mcpAppServerCapabilities,
+  });
+  assert.deepEqual(server.server._capabilities.extensions, {
+    [EXTENSION_ID]: { mimeTypes: [RESOURCE_MIME_TYPE] },
+  });
 });
 
 test("widget resources are self-contained and the order form calls tenant-scoped tools", () => {

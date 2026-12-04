@@ -12,7 +12,7 @@ import { withTenantDatabase, type TenantDatabaseEnv } from "./tenant-router";
 import { consumeTenantRequest, type TenantRateLimitStore } from "./tenant-limits";
 import type { TenantStorageEnv } from "./tenant-storage";
 import { toolInputSchemas } from "./tenant-inputs";
-import { registerWidgetResources } from "./widgets/register";
+import { mcpAppServerCapabilities, registerWidgetResources } from "./widgets/register";
 import {
   createOrderForTenant,
   createOrderInput,
@@ -44,11 +44,15 @@ const outputSchema = z.record(z.string(), z.unknown());
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true } as const;
 const writeAction = { readOnlyHint: false, destructiveHint: false, idempotentHint: false } as const;
 
-function result(output: Output) {
-  return {
+function result(output: Output, resourceUri?: string) {
+  const toolResult = {
     content: [{ type: "text" as const, text: JSON.stringify(output, null, 2) }],
     structuredContent: output,
   };
+  return resourceUri ? {
+    ...toolResult,
+    _meta: { ui: { resourceUri }, "ui/resourceUri": resourceUri },
+  } : toolResult;
 }
 
 function failure(message: string) {
@@ -264,7 +268,7 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
         orders,
         limit: pageSize,
         nextCursor: hasMore && last ? encodeOrderCursor({ id: last.id, placedAt: last.placedAt }) : null,
-      });
+      }, "ui://stockroom/orders.html");
     } catch {
       return failure("Could not read orders. Retry the request.");
     }
@@ -287,7 +291,7 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
     outputSchema,
     annotations: readOnly,
     _meta: { ui: { resourceUri: "ui://stockroom/order-form.html" } },
-  }, async () => result({ form: "order-entry" }));
+  }, async () => result({ form: "order-entry" }, "ui://stockroom/order-form.html"));
 
   registerAppTool(server, "get_sales_summary", {
     title: "Summarize sales",
@@ -303,7 +307,7 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
         const query = await client.query(built.text, built.values);
         return query.rows.map((row) => ({ ...row, revenue: Number(row.revenue) }));
       });
-      return result({ groupBy: input.groupBy, summaries: rows });
+      return result({ groupBy: input.groupBy, summaries: rows }, "ui://stockroom/sales-chart.html");
     } catch {
       return failure("Could not summarize sales. Retry the request.");
     }
@@ -436,7 +440,10 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
 }
 
 function createSalesMcpServer(tenant: TenantContext, env: Env): McpServer {
-  const server = new McpServer({ name: "learn-mcp-step-09", version: "1.0.0" });
+  const server = new McpServer(
+    { name: "learn-mcp-step-09", version: "1.0.0" },
+    { capabilities: mcpAppServerCapabilities },
+  );
   registerWidgetResources(server);
   registerSalesTools(server, tenant, env);
   return server;
