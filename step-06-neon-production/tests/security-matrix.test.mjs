@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { buildListOrdersQuery, buildSalesSummaryQuery } from "../src/db/sales-queries.ts";
+
+const read = (relativePath) => readFileSync(new URL(relativePath, import.meta.url), "utf8");
+const workerSource = read("../src/index.ts");
+const querySource = read("../src/db/sales-queries.ts");
+const createOrderSource = read("../src/db/create-order.ts");
+const policySource = read("../db/migrations/0002_tenant_row_security.sql");
+
+function assertAllBusinessToolsUseTenantTransaction(worker) {
+  const databaseTools = [
+    "list_customers", "list_products", "list_orders", "get_sales_summary",
+    "create_order", "get_order", "get_schema",
+  ];
+  for (const name of databaseTools) {
+    const start = worker.indexOf(`server.registerTool("${name}"`);
+    assert.notEqual(start, -1, `missing business tool ${name}`);
+    const next = worker.indexOf("server.registerTool(", start + 1);
+    const block = worker.slice(start, next === -1 ? worker.length : next);
+    assert.match(block, /inCompany\(identity, env,/, `${name} was moved outside withTenant`);
+  }
+  const memberTool = worker.slice(worker.indexOf('server.registerTool("list_company_members"'));
+  assert.match(memberTool, /WHERE member\.organization_id = \?1/,
+    "the D1-only member tool must retain its authenticated company filter");
+}
+
+function assertQueryTenantPredicates(worker, queries, orderWrites) {
+  assert.match(worker, /FROM customers WHERE org_id = \$1/, "list_customers must filter by org_id");
+  assert.match(worker, /FROM products WHERE org_id = \$1/, "list_products must filter by org_id");
+  assert.match(worker, /WHERE o\.org_id = \$1 AND o\.id = \$2 LIMIT 1/,
+    "get_order must scope the order lookup");
+  assert.match(worker, /WHERE i\.org_id = \$1 AND i\.order_id = \$2/,
+    "get_order must scope its line lookup");
+  assert.equal((queries.match(/const predicates = \["o\.org_id = \$1"\]/g) ?? []).length, 2,
+    "list_orders and get_sales_summary must each bind an org_id predicate");
+  assert.match(orderWrites, /WHERE org_id = \$1 AND id = \$2/,
+    "create_order must verify the customer inside the tenant");
+  assert.match(orderWrites, /WHERE org_id = \$1 AND id = ANY\(\$2::uuid\[\]\)/,
+    "create_order must verify products inside the tenant");
+}
+
+function assertRlsPolicies(sql) {
+  for (const table of ["customers", "products", "orders", "order_items"]) {
+    const start = sql.indexOf(`CREATE POLICY tenant_isolation_${table} ON public.${table}`);
+    assert.notEqual(start, -1, `missing tenant policy for ${table}`);
+    const end = sql.indexOf(";", start);
+    const definition = sql.slice(start, end === -1 ? sql.length : end + 1);
+    const policy = new RegExp(
+      `CREATE POLICY tenant_isolation_${table} ON public\\.${table}[\\s\\S]*?FOR ALL[\\s\\S]*?USING \\(org_id = current_setting\\('app\\.tenant_id', true\\)\\)[\\s\\S]*?WITH CHECK \\(org_id = current_setting\\('app\\.tenant_id', true\\)\\)`,
+    );
+    assert.match(definition, policy, `${table} must have fail-closed USING and WITH CHECK tenant policies`);
+  }
+}
+
+function assertCompiledQueryTenantScope(query, name) {
+  assert.match(query.text, /WHERE\s+o\.org_id = \$1/, `${name} SQL must include a bound organization predicate in WHERE`);
+  assert.equal(query.values[0], "org_query_check", `${name} must bind the verified tenant first`);
+}
+
+test("static query and transaction checks cover every business tool", () => {
+  assertAllBusinessToolsUseTenantTransaction(workerSource);
+  assertQueryTenantPredicates(workerSource, querySource, createOrderSource);
+  assertRlsPolicies(policySource);
+  assertCompiledQueryTenantScope(buildListOrdersQuery("org_query_check", {}), "list_orders");
+  for (const groupBy of ["month", "product", "customer"]) {
+    assertCompiledQueryTenantScope(buildSalesSummaryQuery("org_query_check", { groupBy }), `get_sales_summary:${groupBy}`);
+  }
+});
+
+test("security checks detect each temporarily planted bug", () => {
+  const withCheckBug = policySource.replace(
+    "WITH CHECK (org_id = current_setting('app.tenant_id', true))",
+    "WITH CHECK (true)",
+  );
+  assert.notEqual(withCheckBug, policySource);
+  assert.throws(() => assertRlsPolicies(withCheckBug), /fail-closed USING and WITH CHECK/);
+
+  const transactionBug = workerSource.replace(
+    "const rows = await inCompany(identity, env, async (client) => {",
+    "const rows = await bypassTenant(identity, env, async (client) => {",
+  );
+  assert.notEqual(transactionBug, workerSource);
+  assert.throws(() => assertAllBusinessToolsUseTenantTransaction(transactionBug), /moved outside withTenant/);
+
+  const queryBug = querySource.replace(
+    'const predicates = ["o.org_id = $1"];',
+    'const predicates = ["TRUE"];',
+  );
+  assert.notEqual(queryBug, querySource);
+  assert.throws(
+    () => assertQueryTenantPredicates(workerSource, queryBug, createOrderSource),
+    /must each bind an org_id predicate/,
+  );
+  const compiledOrderQuery = buildListOrdersQuery("org_query_check", {});
+  const unscopedCompiledQuery = {
+    ...compiledOrderQuery,
+    text: compiledOrderQuery.text.replace("WHERE o.org_id = $1", "WHERE TRUE"),
+  };
+  assert.throws(() => assertCompiledQueryTenantScope(unscopedCompiledQuery, "planted missing-org_id query"),
+    /must include a bound organization predicate in WHERE/);
+});

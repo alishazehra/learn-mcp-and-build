@@ -8,6 +8,20 @@
       "when": 1795906870384,
       "tag": "0000_great_the_liberteens",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796325438195,
+      "tag": "0001_connector_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796400000000,
+      "tag": "0002_tenant_row_security",
+      "breakpoints": true
     }
   ]
 }
