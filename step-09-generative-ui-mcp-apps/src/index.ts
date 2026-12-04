@@ -12,7 +12,7 @@ import { withTenantDatabase, type TenantDatabaseEnv } from "./tenant-router";
 import { consumeTenantRequest, type TenantRateLimitStore } from "./tenant-limits";
 import type { TenantStorageEnv } from "./tenant-storage";
 import { toolInputSchemas } from "./tenant-inputs";
-import { mcpAppServerCapabilities, registerWidgetResources } from "./widgets/register";
+import { mcpAppServerCapabilities, registerWidgetResources, widgetUris } from "./widgets/register";
 import {
   createOrderForTenant,
   createOrderInput,
@@ -268,7 +268,7 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
         orders,
         limit: pageSize,
         nextCursor: hasMore && last ? encodeOrderCursor({ id: last.id, placedAt: last.placedAt }) : null,
-      }, "ui://stockroom/orders.html");
+      }, widgetUris.orders);
     } catch {
       return failure("Could not read orders. Retry the request.");
     }
@@ -279,7 +279,7 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
     inputSchema: toolInputSchemas.list_orders,
     outputSchema,
     annotations: readOnly,
-    _meta: { ui: { resourceUri: "ui://stockroom/orders.html" } },
+    _meta: { ui: { resourceUri: widgetUris.orders } },
   };
   registerAppTool(server, "list_orders", listOrderOptions, listOrders);
   registerAppTool(server, "listOrders", listOrderOptions, listOrders);
@@ -290,8 +290,8 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
     inputSchema: toolInputSchemas.getActiveCompany,
     outputSchema,
     annotations: readOnly,
-    _meta: { ui: { resourceUri: "ui://stockroom/order-form.html" } },
-  }, async () => result({ form: "order-entry" }, "ui://stockroom/order-form.html"));
+    _meta: { ui: { resourceUri: widgetUris.orderForm } },
+  }, async () => result({ form: "order-entry" }, widgetUris.orderForm));
 
   registerAppTool(server, "get_sales_summary", {
     title: "Summarize sales",
@@ -299,7 +299,7 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
     inputSchema: toolInputSchemas.get_sales_summary,
     outputSchema,
     annotations: readOnly,
-    _meta: { ui: { resourceUri: "ui://stockroom/sales-chart.html" } },
+    _meta: { ui: { resourceUri: widgetUris.salesChart } },
   }, async (input) => {
     try {
       const rows = await inCompany(tenant, env, async (client) => {
@@ -307,7 +307,7 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
         const query = await client.query(built.text, built.values);
         return query.rows.map((row) => ({ ...row, revenue: Number(row.revenue) }));
       });
-      return result({ groupBy: input.groupBy, summaries: rows }, "ui://stockroom/sales-chart.html");
+      return result({ groupBy: input.groupBy, summaries: rows }, widgetUris.salesChart);
     } catch {
       return failure("Could not summarize sales. Retry the request.");
     }

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { McpServer } from "@modelcontextprotocol/server";
 import { EXTENSION_ID, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
-import { mcpAppServerCapabilities } from "../src/widgets/register.ts";
+import { mcpAppServerCapabilities, widgetUris } from "../src/widgets/register.ts";
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -12,11 +13,11 @@ test("existing order and sales tools attach their standard MCP App resources", (
   const registration = source("../src/widgets/register.ts");
   assert.match(index, /registerAppTool\(server, "list_orders"/);
   assert.match(index, /registerAppTool\(server, "listOrders"/);
-  assert.match(index, /resourceUri: "ui:\/\/stockroom\/orders\.html"/);
+  assert.match(index, /resourceUri: widgetUris\.orders/);
   assert.match(index, /registerAppTool\(server, "get_sales_summary"/);
-  assert.match(index, /resourceUri: "ui:\/\/stockroom\/sales-chart\.html"/);
+  assert.match(index, /resourceUri: widgetUris\.salesChart/);
   assert.match(index, /registerAppTool\(server, "open_order_form"/);
-  assert.match(index, /resourceUri: "ui:\/\/stockroom\/order-form\.html"/);
+  assert.match(index, /resourceUri: widgetUris\.orderForm/);
   assert.match(index, /_meta: \{ ui: \{ resourceUri \}, "ui\/resourceUri": resourceUri \}/);
   assert.match(index, /capabilities: mcpAppServerCapabilities/);
   assert.match(registration, /extensions: \{/);
@@ -42,13 +43,20 @@ test("widget resources are self-contained and the order form calls tenant-scoped
   assert.ok(serialized, "build:widgets must generate the resource map");
   const widgets = JSON.parse(serialized);
   assert.deepEqual(Object.keys(widgets).sort(), ["orderForm", "orders", "salesChart"]);
-  for (const html of Object.values(widgets)) {
+  for (const [key, widget] of Object.entries(widgets)) {
+    const html = widget.html;
     assert.match(html, /^<!doctype html>/i);
     assert.match(html, /<style>/);
     assert.match(html, /<script type="module">/);
+    assert.match(html, /ui\/initialize/);
+    assert.match(html, /ui\/notifications\/initialized/);
     assert.doesNotMatch(html, /__EXT_APPS_BUNDLE__/);
     assert.doesNotMatch(html, /<script[^>]+src=/i);
+    const hash = createHash("sha256").update(html).digest("hex").slice(0, 12);
+    assert.equal(widget.uri, `ui://stockroom/${key}-${hash}.html`);
+    assert.equal(widgetUris[key], widget.uri);
   }
+  assert.match(source("../src/widgets/register.ts"), /legacy URI/);
   const form = source("../src/widgets/order-form.tsx");
   assert.match(form, /name: "list_customers"/);
   assert.match(form, /name: "list_products"/);
