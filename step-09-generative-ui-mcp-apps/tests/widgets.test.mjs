@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("existing order and sales tools attach their standard MCP App resources", () => {
+  const index = source("../src/index.ts");
+  assert.match(index, /registerAppTool\(server, "list_orders"/);
+  assert.match(index, /registerAppTool\(server, "listOrders"/);
+  assert.match(index, /resourceUri: "ui:\/\/stockroom\/orders\.html"/);
+  assert.match(index, /registerAppTool\(server, "get_sales_summary"/);
+  assert.match(index, /resourceUri: "ui:\/\/stockroom\/sales-chart\.html"/);
+  assert.match(index, /registerAppTool\(server, "open_order_form"/);
+  assert.match(index, /resourceUri: "ui:\/\/stockroom\/order-form\.html"/);
+  assert.match(index, /server\.registerTool\("create_order"/);
+  assert.match(index, /createOrderForTenant\(client, tenant\.orgId, parsed\.data\)/);
+});
+
+test("widget resources are self-contained and the order form calls tenant-scoped tools", () => {
+  const generated = source("../src/generated/widgets.ts");
+  const serialized = generated.match(/export const widgetResources = (.+) as const;/)?.[1];
+  assert.ok(serialized, "build:widgets must generate the resource map");
+  const widgets = JSON.parse(serialized);
+  assert.deepEqual(Object.keys(widgets).sort(), ["orderForm", "orders", "salesChart"]);
+  for (const html of Object.values(widgets)) {
+    assert.match(html, /^<!doctype html>/i);
+    assert.match(html, /<style>/);
+    assert.match(html, /<script type="module">/);
+    assert.doesNotMatch(html, /__EXT_APPS_BUNDLE__/);
+    assert.doesNotMatch(html, /<script[^>]+src=/i);
+  }
+  const form = source("../src/widgets/order-form.tsx");
+  assert.match(form, /name: "list_customers"/);
+  assert.match(form, /name: "list_products"/);
+  assert.match(form, /name: "create_order"/);
+  assert.doesNotMatch(form, /orgId|organizationId|window\.open/);
+});
