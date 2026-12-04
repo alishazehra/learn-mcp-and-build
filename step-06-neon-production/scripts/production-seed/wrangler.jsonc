@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-06-seed-once",
+  "main": "index.mjs",
+  "compatibility_date": "2026-12-02",
+  "minify": false,
+  "d1_databases": [
+    {
+      "database_name": "learn-mcp-step-06-auth",
+      "database_id": "f6401f71-ea5c-490e-ad78-cc8c286a839d",
+      "binding": "AUTH_DB"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "1c93c7b5b18440e99dbfc11c09767f6b"
+    }
+  ]
+}

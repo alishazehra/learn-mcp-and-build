@@ -1,3 +1,4 @@
 BETTER_AUTH_URL=https://learn-mcp-step-06.step-01-hello-world.workers.dev
 BETTER_AUTH_SECRET=replace-with-a-fresh-secret
 DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_connector:PASSWORD@HOST/DATABASE?sslmode=require

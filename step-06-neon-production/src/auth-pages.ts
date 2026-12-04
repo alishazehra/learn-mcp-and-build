@@ -9,7 +9,7 @@ export const signInPage = `<!doctype html>
     button{margin:1rem .5rem 0 0;padding:.7rem 1rem} #error{color:#b00020}
   </style>
   <h1>Sign in to Learn MCP</h1>
-  <p>Use an email and password to connect your personal company.</p>
+  <p>Use an email and password, then choose the company for this MCP connection.</p>
   <form id="form">
     <label for="name">Name (for a new account)</label><input id="name" autocomplete="name">
     <label for="email">Email</label><input id="email" type="email" required autocomplete="email">
@@ -40,7 +40,17 @@ export const signInPage = `<!doctype html>
         error.textContent = result.message || 'Sign-in failed. Check the details and try again.';
         return;
       }
-      window.location.assign('/oauth2/authorize?' + window.location.search.slice(1));
+      const continuation = await fetch('/oauth2/continue', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postLogin: true, oauth_query: window.location.search.slice(1) }),
+      });
+      const next = await continuation.json().catch(() => ({}));
+      if (!continuation.ok || typeof next.url !== 'string') {
+        error.textContent = next.message || 'Could not continue authorization.';
+        return;
+      }
+      window.location.assign(next.url);
     });
   </script>
 </html>`;
@@ -55,7 +65,7 @@ export const consentPage = `<!doctype html>
     button{margin:1rem .5rem 0 0;padding:.7rem 1rem} #error{color:#b00020}
   </style>
   <h1>Approve MCP access</h1>
-  <p><strong id="client"></strong> is requesting access to your personal company.</p>
+  <p><strong id="client"></strong> is requesting access to the company selected for this connection.</p>
   <p>Redirect destination: <code id="redirect"></code></p>
   <h2>Requested permissions</h2><ul id="scopes"></ul>
   <button id="approve">Approve</button><button id="deny">Deny</button>
@@ -84,5 +94,53 @@ export const consentPage = `<!doctype html>
     }
     document.querySelector('#approve').addEventListener('click', () => decide(true));
     document.querySelector('#deny').addEventListener('click', () => decide(false));
+  </script>
+</html>`;
+
+export const selectCompanyPage = `<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Select a company</title>
+  <style>
+    body{font:16px system-ui,sans-serif;max-width:34rem;margin:4rem auto;padding:0 1rem;color:#202124}
+    label{display:block;margin:1rem 0 .3rem} select{box-sizing:border-box;width:100%;padding:.7rem}
+    button{margin:1rem 0;padding:.7rem 1rem} #error{color:#b00020}
+  </style>
+  <h1>Select a company</h1>
+  <p>Choose the company whose sales data this MCP connection may access.</p>
+  <label for="company">Company</label><select id="company"></select>
+  <button id="continue">Continue</button>
+  <p id="error" role="alert"></p>
+  <script>
+    const select = document.querySelector('#company');
+    const error = document.querySelector('#error');
+    async function post(path, body) {
+      const response = await fetch(path, { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Request failed.');
+      return result;
+    }
+    async function load() {
+      const response = await fetch('/organization/list', { credentials: 'same-origin' });
+      const result = await response.json().catch(() => []);
+      if (!response.ok || !Array.isArray(result) || result.length === 0) throw new Error('No company membership is available.');
+      for (const company of result) {
+        const option = document.createElement('option'); option.value = company.id;
+        option.textContent = company.name; select.append(option);
+      }
+    }
+    document.querySelector('#continue').addEventListener('click', async () => {
+      try {
+        await post('/organization/set-active', { organizationId: select.value });
+        const result = await post('/oauth2/continue', {
+          postLogin: true, oauth_query: window.location.search.slice(1),
+        });
+        if (typeof result.url !== 'string') throw new Error('Authorization could not continue.');
+        window.location.assign(result.url);
+      } catch (cause) { error.textContent = cause.message || 'Could not select this company.'; }
+    });
+    load().catch((cause) => { error.textContent = cause.message || 'Could not load companies.'; });
   </script>
 </html>`;

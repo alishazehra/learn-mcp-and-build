@@ -4,6 +4,17 @@
     "main":  "src/index.ts",
     "compatibility_date":  "2026-12-02",
     "minify":  false,
+    "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": {
+            "enabled": true,
+            "head_sampling_rate": 1,
+            "invocation_logs": false,
+            "persist": true
+        }
+    },
     "d1_databases":  [
                          {
                              "database_name":  "learn-mcp-step-06-auth",
@@ -12,7 +23,37 @@
                              "binding":  "AUTH_DB"
                          }
                      ],
+    "hyperdrive": [
+        {
+            "binding": "HYPERDRIVE",
+            "id": "1c93c7b5b18440e99dbfc11c09767f6b"
+        }
+    ],
     "vars":  {
                  "BETTER_AUTH_URL":  "https://learn-mcp-step-06.step-01-hello-world.workers.dev"
-             }
+             },
+    "env": {
+        "development": {
+            "observability": {
+                "enabled": false
+            },
+            "vars": {
+                "BETTER_AUTH_URL": "https://learn-mcp-step-06-development.step-01-hello-world.workers.dev"
+            },
+            "d1_databases": [
+                {
+                    "database_name": "learn-mcp-step-06-development-auth",
+                    "migrations_dir": "migrations",
+                    "database_id": "4b3a8d05-ced0-4a83-879d-3fd880c6d232",
+                    "binding": "AUTH_DB"
+                }
+            ],
+            "hyperdrive": [
+                {
+                    "binding": "HYPERDRIVE",
+                    "id": "8be3375a086c4304af780de304808d19"
+                }
+            ]
+        }
+    }
 }

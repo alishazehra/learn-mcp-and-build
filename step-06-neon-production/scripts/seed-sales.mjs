@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { neon } from "@neondatabase/serverless";
+import { Client } from "pg";
 
 const TEST_ORG_ID = process.env.TARGET_ORG_ID ?? "org_test_sales_demo";
 
@@ -48,10 +48,11 @@ const orderItems = [
   [orders[9][0], 1, products[2][0], 1, 249.00], [orders[9][0], 2, products[5][0], 1, 89.00],
 ];
 
-function localDatabaseUrl() {
+function localConnectorUrl() {
   const vars = readFileSync(".dev.vars", "utf8");
-  const line = vars.split(/\r?\n/).find((entry) => entry.startsWith("DATABASE_URL="));
-  return line?.slice("DATABASE_URL=".length).trim().replace(/^(?:"([\s\S]*)"|'([\s\S]*)')$/, (_, doubleQuoted, singleQuoted) => doubleQuoted ?? singleQuoted);
+  const key = "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE";
+  const line = vars.split(/\r?\n/).find((entry) => entry.startsWith(`${key}=`));
+  return line?.slice(key.length + 1).trim().replace(/^(?:"([\s\S]*)"|'([\s\S]*)')$/, (_, doubleQuoted, singleQuoted) => doubleQuoted ?? singleQuoted);
 }
 
 function insertStatement(table, columns, rows, conflictTarget, updates) {
@@ -63,9 +64,11 @@ function insertStatement(table, columns, rows, conflictTarget, updates) {
     });
     return `(${placeholders.join(", ")})`;
   });
-  const updateSql = updates.map((column) => `"${column}" = EXCLUDED."${column}"`).join(", ");
+  const conflictAction = updates.length === 0
+    ? "DO NOTHING"
+    : `DO UPDATE SET ${updates.map((column) => `"${column}" = EXCLUDED."${column}"`).join(", ")}`;
   return {
-    query: `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(", ")}) VALUES ${groups.join(", ")} ON CONFLICT (${conflictTarget.map((column) => `"${column}"`).join(", ")}) DO UPDATE SET ${updateSql}`,
+    query: `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(", ")}) VALUES ${groups.join(", ")} ON CONFLICT (${conflictTarget.map((column) => `"${column}"`).join(", ")}) ${conflictAction}`,
     values,
   };
 }
@@ -77,41 +80,51 @@ async function upsert(sql, table, columns, rows, conflictTarget, updates, chunkS
   }
 }
 
-const databaseUrl = process.env.DATABASE_URL ?? localDatabaseUrl();
-if (!databaseUrl) throw new Error("Set DATABASE_URL or add it to .dev.vars before seeding.");
-
-const sql = neon(databaseUrl);
-
-await upsert(sql, "customers", ["org_id", "id", "name", "email", "city"],
-  customers.map(([id, name, email, city]) => [TEST_ORG_ID, id, name, email, city]),
-  ["org_id", "id"], ["name", "email", "city"]);
-
-await upsert(sql, "products", ["org_id", "id", "sku", "name", "unit_price"],
-  products.map(([id, sku, name, unitPrice]) => [TEST_ORG_ID, id, sku, name, unitPrice]),
-  ["org_id", "id"], ["sku", "name", "unit_price"]);
-
-await upsert(sql, "orders", ["org_id", "id", "customer_id", "status", "placed_at"],
-  orders.map(([id, customerId, status, placedAt]) => [TEST_ORG_ID, id, customerId, status, placedAt]),
-  ["org_id", "id"], ["customer_id", "status", "placed_at"]);
-
-await upsert(sql, "order_items", ["org_id", "order_id", "line_number", "product_id", "quantity", "unit_price"],
-  orderItems.map(([orderId, lineNumber, productId, quantity, unitPrice]) => [TEST_ORG_ID, orderId, lineNumber, productId, quantity, unitPrice]),
-  ["org_id", "order_id", "line_number"], ["product_id", "quantity", "unit_price"], 10);
-
-// These use the same org-scoped ordering and limits as the MCP list tools.
-const [customerRows, productRows, orderRows] = await Promise.all([
-  sql.query("SELECT id, name, email, city, created_at AS \"createdAt\" FROM customers WHERE org_id = $1 ORDER BY name, id LIMIT 100 OFFSET 0", [TEST_ORG_ID]),
-  sql.query("SELECT id, sku, name, unit_price AS \"unitPrice\", created_at AS \"createdAt\" FROM products WHERE org_id = $1 ORDER BY name, id LIMIT 100 OFFSET 0", [TEST_ORG_ID]),
-  sql.query("SELECT orders.id, orders.customer_id AS \"customerId\", customers.name AS \"customerName\", orders.status, orders.placed_at AS \"placedAt\" FROM orders INNER JOIN customers ON orders.org_id = customers.org_id AND orders.customer_id = customers.id WHERE orders.org_id = $1 ORDER BY orders.placed_at, orders.id LIMIT 100 OFFSET 0", [TEST_ORG_ID]),
-]);
-
-const counts = {
-  orgId: TEST_ORG_ID,
-  list_customers: customerRows.length,
-  list_products: productRows.length,
-  list_orders: orderRows.length,
-};
-if (counts.list_customers !== 5 || counts.list_products !== 8 || counts.list_orders !== 10) {
-  throw new Error(`Seed verification failed: ${JSON.stringify(counts)}`);
+const connectorUrl = process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ?? localConnectorUrl();
+if (!connectorUrl) throw new Error("Set the local Hyperdrive connector connection in ignored .dev.vars before seeding.");
+if (new URL(connectorUrl).hostname !== "ep-little-river-behqorm9.c-9.us-east-2.aws.neon.tech") {
+  throw new Error("Safety stop: the Step 06 seed script is restricted to its development Neon endpoint.");
 }
-console.log(JSON.stringify(counts));
+
+const sql = new Client({ connectionString: connectorUrl });
+await sql.connect();
+try {
+  await sql.query("BEGIN");
+  await sql.query("SELECT set_config('app.tenant_id', $1, true)", [TEST_ORG_ID]);
+
+  await upsert(sql, "customers", ["org_id", "id", "name", "email", "city"],
+    customers.map(([id, name, email, city]) => [TEST_ORG_ID, id, name, email, city]),
+    ["org_id", "id"], ["name", "email", "city"]);
+
+  await upsert(sql, "products", ["org_id", "id", "sku", "name", "unit_price"],
+    products.map(([id, sku, name, unitPrice]) => [TEST_ORG_ID, id, sku, name, unitPrice]),
+    ["org_id", "id"], ["sku", "name", "unit_price"]);
+
+  await upsert(sql, "orders", ["org_id", "id", "customer_id", "status", "placed_at"],
+    orders.map(([id, customerId, status, placedAt]) => [TEST_ORG_ID, id, customerId, status, placedAt]),
+    ["org_id", "id"], ["customer_id", "status", "placed_at"]);
+
+  await upsert(sql, "order_items", ["org_id", "order_id", "line_number", "product_id", "quantity", "unit_price"],
+    orderItems.map(([orderId, lineNumber, productId, quantity, unitPrice]) => [TEST_ORG_ID, orderId, lineNumber, productId, quantity, unitPrice]),
+    ["org_id", "order_id", "line_number"], [], 10);
+
+  // These use the same tenant transaction as the seed writes.
+  const customerRows = await sql.query("SELECT id FROM customers WHERE org_id = $1 ORDER BY name, id LIMIT 100", [TEST_ORG_ID]);
+  const productRows = await sql.query("SELECT id FROM products WHERE org_id = $1 ORDER BY name, id LIMIT 100", [TEST_ORG_ID]);
+  const orderRows = await sql.query(
+    `SELECT orders.id FROM orders
+     INNER JOIN customers ON orders.org_id = customers.org_id AND orders.customer_id = customers.id
+     WHERE orders.org_id = $1 ORDER BY orders.placed_at, orders.id LIMIT 100`,
+    [TEST_ORG_ID],
+  );
+  if (customerRows.rowCount !== 5 || productRows.rowCount !== 8 || orderRows.rowCount !== 10) {
+    throw new Error("Seed verification failed.");
+  }
+  await sql.query("COMMIT");
+  console.log(JSON.stringify({ list_customers: customerRows.rowCount, list_products: productRows.rowCount, list_orders: orderRows.rowCount }));
+} catch (error) {
+  await sql.query("ROLLBACK").catch(() => undefined);
+  throw error;
+} finally {
+  await sql.end();
+}
