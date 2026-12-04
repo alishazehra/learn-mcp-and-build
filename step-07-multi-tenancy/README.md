@@ -64,6 +64,59 @@ The step 6 sales server, made multi-tenant by design:
 - Optional: per-company single sign-on, linking one company's OIDC provider to its organization.
 - `test/tenancy/`: a cross-tenant suite with two companies (one shared, one dedicated) that tries guessed order IDs, resource URIs, KV keys, a tool with its `WHERE` clause removed, switching to a company you don't belong to, and access after removal. Every attempt must fail.
 
+## Step 07 architecture and operations
+
+### Request and database routing
+
+The verified OAuth token selects the company. Every MCP request rechecks membership and the current role in D1, then reads that company's tier and binding from `tenants`:
+
+```text
+verified token
+  -> D1 membership + tenants lookup
+  -> TenantContext { orgId, userId, current role, tier }
+       ├─ shared    -> SHARED_DB    -> neondb shared tables + transaction-local RLS
+       └─ dedicated -> ENTERPRISE_DB -> step-07-enterprise-db
+```
+
+Tools receive the resolved context and use the router; they do not choose a database or accept a company ID. Shared queries set `app.tenant_id` inside each transaction, and forced RLS remains the database boundary. The enterprise database is isolated behind its own Hyperdrive binding.
+
+### Tenant registry and migrations
+
+The D1 `tenants` table contains `org_id`, `tier` (`shared` or `dedicated`) and `database_binding_name` (`SHARED_DB` or `ENTERPRISE_DB`). Existing and newly created organizations default to `shared`; changing a tier is an operator action after the destination database is ready.
+
+The same numbered Neon migrations are applied to both databases with `npm run db:neon:migrate:all`. The script verifies each target database and migration history before applying pending files. Apply pending D1 auth migrations, including the tenant registry, with `npm run db:migrate:remote` before deploying.
+
+**Branch limit:** `neondb` and `step-07-enterprise-db` are separate databases on Neon branch `step-07-shared`. This keeps the exercise within the free-plan branch limit; they are not the same database.
+
+### R2 files and tier limits
+
+R2 pending - requires billing enablement, skipped to stay on free tier, storage helpers ready. When an R2 binding is configured, use `getTenantObject` and `putTenantObject` in `src/tenant-storage.ts`; keys are always `<orgId>/<path>`, with the company taken from the verified tenant context. With no binding, both helpers log `R2 not configured - storage disabled`; reads return no object and writes report `disabled`. The shared object-size limit is 10 MiB; dedicated is 100 MiB.
+
+The `TENANT_LIMITS` KV binding stores fixed one-minute counters under tenant-scoped keys. Shared companies may make 60 authenticated MCP requests per minute; dedicated companies may make 600. The threshold comes from `TenantContext`, not tool input. KV is eventually consistent and its read-then-write counter can overshoot under simultaneous requests; use a strongly consistent limiter when a strict quota is required.
+
+### Add a tenant
+
+1. Create the organization through the authenticated Better Auth organization flow. The D1 trigger creates its `tenants` row as shared.
+2. For a shared tenant, leave `tier` and `database_binding_name` unchanged.
+3. For a dedicated tenant, first apply the numbered migrations to its dedicated database and provision its Hyperdrive binding. Then update the existing D1 tenant row to `tier = 'dedicated'` and the allow-listed `ENTERPRISE_DB` binding. Never accept either value from a tool argument.
+4. Add the tenant's verified users as members and test with tokens for both companies.
+
+The current exercise configures one enterprise database binding. A separate database per enterprise customer requires a distinct allow-listed binding and registry/router entry per customer.
+
+### Test and deploy
+
+Run from this folder:
+
+```bash
+npm test
+npm run typecheck
+npm run db:neon:migrate:all
+npm run db:migrate:remote
+npm run deploy
+```
+
+Tests include mocked cross-tenant RLS cases, membership removal and role demotion, database routing, tenant-scoped R2 access, and tier limits. The live development Neon checks run only when the development owner/connector settings are configured in ignored `.dev.vars`.
+
 ## Key concepts
 
 - **Tenant**: A customer company. One server serves many tenants.

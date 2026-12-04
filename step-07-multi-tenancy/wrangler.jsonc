@@ -1,0 +1,85 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-07",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "minify": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": false,
+      "persist": true
+    }
+  },
+  "d1_databases": [
+    {
+      "database_name": "learn-mcp-step-07-auth",
+      "migrations_dir": "migrations",
+      "database_id": "66852ae5-0008-464b-b72b-9d4b2a11a2c2",
+      "binding": "AUTH_DB"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "SHARED_DB",
+      "id": "af4e7a72f6754f4194356b3c64ed41c0"
+    },
+    {
+      "binding": "ENTERPRISE_DB",
+      "id": "e1ade312f393492994c63e9f4f143f9b"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TENANT_RATE_LIMITER", "class_name": "TenantRateLimiter" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["TenantRateLimiter"] }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "TENANT_LIMITS",
+      "id": "5337cca268634cbd91b9f98d885da703"
+    }
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-07.step-01-hello-world.workers.dev"
+  },
+  "env": {
+    "development": {
+      "observability": { "enabled": false },
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-07-development.step-01-hello-world.workers.dev"
+      },
+      "d1_databases": [
+        {
+          "database_name": "learn-mcp-step-07-development-auth",
+          "migrations_dir": "migrations",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "binding": "AUTH_DB"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "SHARED_DB",
+          "id": "af4e7a72f6754f4194356b3c64ed41c0"
+        },
+        {
+          "binding": "ENTERPRISE_DB",
+          "id": "e1ade312f393492994c63e9f4f143f9b"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "TENANT_LIMITS",
+          "id": "9e14ea1b416c455baf6071e68de93f46"
+        }
+      ]
+    }
+  }
+}

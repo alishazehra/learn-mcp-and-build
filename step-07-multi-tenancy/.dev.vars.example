@@ -1,0 +1,9 @@
+BETTER_AUTH_URL=https://learn-mcp-step-07.step-01-hello-world.workers.dev
+BETTER_AUTH_SECRET=replace-with-a-fresh-secret
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
+STEP_07_SHARED_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/neondb?sslmode=require
+STEP_07_ENTERPRISE_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/step-07-enterprise-db?sslmode=require
+STEP_07_DEV_NEON_HOST=replace-with-your-step-07-development-endpoint-host
+STEP_07_DEV_NEON_BRANCH_ID=replace-with-your-step-07-development-branch-id
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SHARED_DB=postgresql://stockroom_connector:PASSWORD@HOST/neondb?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_DB=postgresql://stockroom_connector:PASSWORD@HOST/step-07-enterprise-db?sslmode=require
