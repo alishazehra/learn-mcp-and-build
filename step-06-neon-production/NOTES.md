@@ -1,3 +1,4 @@
+Live MCP URL: https://learn-mcp-step-06.step-01-hello-world.workers.dev/mcp
 Local Step 06 development MCP endpoint (while `npm run dev:hyperdrive` is running): http://127.0.0.1:8787/mcp
 
 ## Final technical verification ? 2026-12-04
@@ -224,7 +225,7 @@ What I will learn next on my own: I will compare the Neon endpoint and branch re
 | Migration-owner/TRUNCATE | APPROVED ASSIGNMENT DEVIATION, NOT A SECURITY PASS | The user previously approved this exception for the assignment. No production owner catalog check was possible in this gate; the deviation must remain visible and must not be described as satisfying the literal README restriction. |
 | Deployment | NOT PERFORMED | Deployment is blocked until `BETTER_AUTH_SECRET` is staged and production runtime role/RLS grants are verified. No production Worker deployment occurred. |
 
-## Production deployment result — 2026-12-04
+## Production deployment result ï¿½ 2026-12-04
 
 This record supersedes the earlier pre-deployment gate: the approved version was deployed. Deployment did not modify source, databases, schema, production roles, or development resources.
 
@@ -240,12 +241,12 @@ This record supersedes the earlier pre-deployment gate: the approved version was
 | Production runtime role and RLS | PASS (user-verified) | User reported direct Neon Console verification: `stockroom_connector_runtime` is LOGIN, not SUPERUSER/BYPASSRLS/CREATEROLE and not a `neon_superuser` member; it has SELECT/INSERT/UPDATE/DELETE and no TRUNCATE on all four business tables; all four tables have ENABLE/FORCE RLS and tenant policies with the required USING and WITH CHECK. This was not re-audited during deployment. |
 | Production D1 migrations | PASS (prior verification) | Prior remote Wrangler migration listing reported no migrations pending. The production D1 ID is taken from current root `wrangler.jsonc`; development D1 remains `4b3a8d05-ced0-4a83-879d-3fd880c6d232`. |
 | Secret bindings | PASS with note | The deployed version has `BETTER_AUTH_SECRET`. Its metadata also lists a `DATABASE_URL` secret binding; no secret values were inspected. Business access uses the Hyperdrive binding. |
-| Migration-owner/TRUNCATE | APPROVED ASSIGNMENT DEVIATION — NOT A SECURITY PASS | The user-approved migration-owner/TRUNCATE exception remains a deviation from the literal requirement and is not counted as passing security. |
+| Migration-owner/TRUNCATE | APPROVED ASSIGNMENT DEVIATION ï¿½ NOT A SECURITY PASS | The user-approved migration-owner/TRUNCATE exception remains a deviation from the literal requirement and is not counted as passing security. |
 | Tests/typecheck | NOT RUN after deployment | No code or configuration files changed during deployment. |
 
 **Remaining tasks:** authenticate with an authorized MCP client and verify all eight tools via `tools/list`; review the legacy `DATABASE_URL` secret binding in a separately authorized change. Do not describe the migration-owner/TRUNCATE deviation as compliant or passed.
 
-## Production MCP connection diagnosis — 2026-12-04
+## Production MCP connection diagnosis ï¿½ 2026-12-04
 
 | Check | Status | Evidence |
 | --- | --- | --- |
@@ -259,11 +260,11 @@ This record supersedes the earlier pre-deployment gate: the approved version was
 | Worker logs | NOT VERIFIED for user's failure | A live tail filtered to this version's error invocations captured no errors from our synthetic unauthenticated/invalid-client probes. This is not evidence about the user's unobserved authorization attempt or a successful Neon query. |
 | Tests and checks | PASS with one credential blocker | 14 focused, non-writing tests passed; typecheck and `git diff --check` passed. The read-only development connector-role test failed because its local `stockroom_connector` credentials returned password authentication failure. Development credentials/resources were not changed. The integration test suite that writes development Neon fixtures was not run. |
 | Deployment | NOT PERFORMED | There is no identified code fix. Production remains on version `73c3dc7e-4b93-4537-82ed-581ce8859186` at 100%. |
-| Migration-owner/TRUNCATE | APPROVED ASSIGNMENT DEVIATION — NOT A SECURITY PASS | The previously documented assignment deviation remains unresolved against the literal requirement. |
+| Migration-owner/TRUNCATE | APPROVED ASSIGNMENT DEVIATION ï¿½ NOT A SECURITY PASS | The previously documented assignment deviation remains unresolved against the literal requirement. |
 
 **Next diagnostic action:** retry the production connection with the MCP client while observing a version-filtered Worker tail. Record the timestamp and client name only; do not send tokens, callback codes, passwords, or secrets. Inspect the resulting OAuth request/error before changing or redeploying code.
 
-## MCP `mcp` scope enforcement — 2026-12-04
+## MCP `mcp` scope enforcement ï¿½ 2026-12-04
 
 | Check | Status | Evidence |
 | --- | --- | --- |
@@ -275,7 +276,7 @@ This record supersedes the earlier pre-deployment gate: the approved version was
 | Production deployment | PASS | Deployed root/default configuration with `wrangler deploy --env=""`. New version `4bfdc86b-4718-49db-82f7-f2395201e0b8` is serving 100% traffic. Version inspection confirms the expected production Hyperdrive and D1 IDs and `BETTER_AUTH_SECRET` binding. |
 | Production smoke checks | PASS (unauthenticated only) | Worker URL: `https://learn-mcp-step-06.step-01-hello-world.workers.dev`; MCP URL: `https://learn-mcp-step-06.step-01-hello-world.workers.dev/mcp`. Protected-resource metadata and authorization-server metadata both returned 200. Unauthenticated POST `/mcp` returned 401 with a Bearer challenge advertising `scope="mcp"`. Version-filtered Worker tail showed successful smoke invocation(s), `outcome: ok`, and no exceptions. No authenticated client test or business-data operation was run. |
 | Claude connection issue | NOT VERIFIED / NOT CLAIMED FIXED | This is a scope-enforcement improvement. The previous investigation did not establish that Claude requested a token without `mcp`; no authenticated Claude retry was performed. |
-| Migration-owner/TRUNCATE | APPROVED ASSIGNMENT DEVIATION — NOT A SECURITY PASS | Previously documented exception remains unresolved against the literal assignment requirement. |
+| Migration-owner/TRUNCATE | APPROVED ASSIGNMENT DEVIATION ï¿½ NOT A SECURITY PASS | Previously documented exception remains unresolved against the literal assignment requirement. |
 
 **Changed for this follow-up:** `src/index.ts`; `tests/oauth-scope.test.mjs`; `tests/connector-role.test.mjs`; `tests/rls.integration.test.mjs`; this `NOTES.md` entry. No production database or development resource was modified. No Git push or completion tag was made.
 
@@ -308,3 +309,5 @@ This record supersedes the earlier pre-deployment gate: the approved version was
 | Authenticated MCP tools | NOT TESTED | No production bearer token or live Claude/ChatGPT session was available in this session. Seed contents were verified through the tenant-scoped production database transaction, not through `list_products`, `list_customers`, or `list_orders`. |
 
 No auth/OAuth/PKCE/RLS/tenant-isolation code was changed for this seed task. No further deployment was made.
+
+Practice: 1 B, 2 C, 3 A, 4 D, 5 B, 6 A, 7 D, 8 C, 9 C, 10 B
