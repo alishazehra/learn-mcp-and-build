@@ -47,11 +47,9 @@ No D1 or Neon migrations were run for this correction.
 ## Live test
 
 - **TEST-001 (Claude):** Created `TEST-001`; draft `caee9a1b` persisted across chats, then was cleared and returned `null`.
-
-## Not yet tested
-
-- [ ] Trigger a burst of write-tool calls and confirm the live rate-limit response.
-- [ ] Submit a draft in Claude and confirm the resulting live Neon order.
+- **TEST-001 (Claude):** draft `caee9a1b` persisted across chats, then was cleared and returned `null`.
+- **TEST-001 (ChatGPT):** draft `71763ed3` persisted across chats, qty 1 -> 2 combined.
+- **Rate-limit (ChatGPT):** 21st write call returned `RATE_LIMITED`.
 
 Practice answers: 1 A, 2 D, 3 B, 4 C, 5 B, 6 D, 7 A, 8 B, 9 C, 10 C
 
