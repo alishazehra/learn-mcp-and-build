@@ -70,7 +70,7 @@ A `bulk_import_orders` tool that accepts CSV data, validates its header, splits 
 
 ## Prerequisites
 
-- [Step 11](../step-11-durable-objects/)
+- [Step 12](../step-12-queues/)
 - The tools and accounts listed in the [main README](../README.md#prerequisites)
 
 ## Build it with Claude Code
@@ -82,7 +82,7 @@ Every step is built with **Claude in a thread of your bootcamp's Claude project*
 **1. Start a new thread for this step in your bootcamp's Claude project, then copy your step 11 code into `step-12-queues/`.**
 
 ```text
-Copy my step-11 code into step-12-queues/ and set it up as a new step by following "Copying a step" in AGENTS.md, so it deploys as learn-mcp-step-12 with its own resources and my earlier steps keep working while they are graded. Before you create anything, list what you will copy, rename and create, and tell me anything I have to do by hand.
+Copy my step-12 code into step-12-queues/ and set it up as a new step by following "Copying a step" in AGENTS.md, so it deploys as learn-mcp-step-12 with its own resources and my earlier steps keep working while they are graded. Before you create anything, list what you will copy, rename and create, and tell me anything I have to do by hand.
 ```
 
 **2. Switch to plan mode and plan the import.**
@@ -251,4 +251,4 @@ Submit through your **fork**, following [SUBMITTING.md](../SUBMITTING.md). ⛔ D
 
 ---
 
-← [Step 11: Per-User State with Durable Objects](../step-11-durable-objects/) · [Roadmap](../README.md#roadmap) · [Step 13: Durable Jobs with Cloudflare Workflows](../step-13-cloudflare-workflows/) →
+← [Step 12: Per-User State with Durable Objects](../step-12-queues/) · [Roadmap](../README.md#roadmap) · [Step 13: Durable Jobs with Cloudflare Workflows](../step-13-cloudflare-workflows/) →

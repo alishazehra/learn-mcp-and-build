@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
-import { addDraftLine, consumeWriteCallAtomically, userStateName } from "./user-state-core";
+import { addDraftLine, consumeWriteCallAtomically, draftMatchesSnapshot, userStateName } from "./user-state-core";
 
 export type DraftLine = { productId: string; quantity: number };
 export type Draft = { draftId: string; items: DraftLine[]; updatedAt: number };
@@ -21,7 +21,7 @@ export class UserState extends DurableObject<Env> {
       await txn.put(draftKey, next);
       return next;
     });
-    await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+    await this.ctx.storage.setAlarm(draft.updatedAt + 24 * 60 * 60 * 1000);
     return draft;
   }
 
@@ -34,13 +34,13 @@ export class UserState extends DurableObject<Env> {
     await this.ctx.storage.deleteAlarm();
   }
 
-  async clearDraftIfUnchanged(draftId: string): Promise<boolean> {
+  async clearDraftIfUnchanged(draftId: string, updatedAt: number): Promise<boolean> {
     const cleared = await this.ctx.storage.transaction(async (txn) => {
-      if ((await txn.get<Draft>(draftKey))?.draftId !== draftId) return false;
+      if (!draftMatchesSnapshot(await txn.get<Draft>(draftKey) ?? null, draftId, updatedAt)) return false;
       await txn.delete(draftKey);
       return true;
     });
-    if (cleared) await this.ctx.storage.deleteAlarm();
+    if (cleared) await this.ctx.storage.deleteAlarm().catch(() => undefined);
     return cleared;
   }
 
@@ -48,19 +48,24 @@ export class UserState extends DurableObject<Env> {
     return (await this.ctx.storage.get<Submission>(submissionKey)) ?? null;
   }
 
-  async completeSubmission(draftId: string, orderJson: string): Promise<void> {
+  async completeSubmission(draftId: string, updatedAt: number, orderJson: string): Promise<void> {
+    let cleared = false;
     await this.ctx.storage.transaction(async (txn) => {
       await txn.put(submissionKey, { draftId, orderJson } satisfies Submission);
-      if ((await txn.get<Draft>(draftKey))?.draftId === draftId) await txn.delete(draftKey);
+      const currentDraft = await txn.get<Draft>(draftKey) ?? null;
+      if (draftMatchesSnapshot(currentDraft, draftId, updatedAt)) {
+        await txn.delete(draftKey);
+        cleared = true;
+      }
     });
-    await this.ctx.storage.deleteAlarm();
+    if (cleared) await this.ctx.storage.deleteAlarm().catch(() => undefined);
   }
 
   async alarm(): Promise<void> {
     const draft = await this.viewDraft();
     if (!draft) return;
     const expiresAt = draft.updatedAt + 24 * 60 * 60 * 1000;
-    if (expiresAt <= Date.now()) await this.clearDraftIfUnchanged(draft.draftId);
+    if (expiresAt <= Date.now()) await this.clearDraftIfUnchanged(draft.draftId, draft.updatedAt);
     else await this.ctx.storage.setAlarm(expiresAt);
   }
 }

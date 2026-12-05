@@ -30,12 +30,23 @@ export function userStateName(orgId: string, userId: string): string {
 }
 
 export function addDraftLine(current: Draft | null, productId: string, quantity: number, now: number): Draft {
-  const draft = current ?? { draftId: crypto.randomUUID(), items: [], updatedAt: now };
-  const found = draft.items.find((item) => item.productId === productId);
+  const items = current?.items.map((item) => ({ ...item })) ?? [];
+  const found = items.find((item) => item.productId === productId);
   if (found) found.quantity += quantity;
-  else draft.items.push({ productId, quantity });
-  draft.updatedAt = now;
-  return draft;
+  else items.push({ productId, quantity });
+  return {
+    draftId: crypto.randomUUID(),
+    items,
+    updatedAt: Math.max(now, (current?.updatedAt ?? now - 1) + 1),
+  };
+}
+
+export function draftMatchesSnapshot(
+  current: Draft | null,
+  draftId: string,
+  updatedAt: number,
+): boolean {
+  return current?.draftId === draftId && current.updatedAt === updatedAt;
 }
 
 export async function saveDraftOrder<T>(

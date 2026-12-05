@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Client } from "pg";
 
-const TEST_ORG_ID = "org_test_sales_demo";
-
 const customers = [
   ["10000000-0000-4000-8000-000000000001", "Amara Okafor", "amara.okafor@example.com", "Chicago"],
   ["10000000-0000-4000-8000-000000000002", "Noah Williams", "noah.williams@example.com", "Austin"],
@@ -81,25 +79,57 @@ async function upsert(sql, table, columns, rows, conflictTarget, updates, chunkS
 }
 
 const expectedHost = process.env.STEP_11_NEON_HOST ?? localValue("STEP_11_NEON_HOST");
-if (!expectedHost || expectedHost.startsWith("replace-with-")) {
+if (!expectedHost || /^(?:HOST|replace-with-)/i.test(expectedHost)) {
   throw new Error("Safety stop: set STEP_11_NEON_HOST in ignored .dev.vars before seeding.");
 }
 
-const targets = [
-  ["shared", "STEP_11_SHARED_DATABASE_URL", "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SHARED_DB"],
-  ["enterprise", "STEP_11_ENTERPRISE_DATABASE_URL", "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_DB"],
+const targetSpecs = [
+  {
+    label: "shared",
+    ownerKey: "STEP_11_SHARED_DATABASE_URL",
+    connectorKey: "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SHARED_DB",
+    orgKey: "STEP_11_SHARED_ORG_ID",
+    database: "neondb",
+  },
+  {
+    label: "enterprise",
+    ownerKey: "STEP_11_ENTERPRISE_DATABASE_URL",
+    connectorKey: "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_DB",
+    orgKey: "STEP_11_ENTERPRISE_ORG_ID",
+    database: "enterprise_acme",
+  },
 ];
-const results = {};
-for (const [label, ownerKey, connectorKey] of targets) {
-  const ownerUrl = process.env[ownerKey] ?? localValue(ownerKey);
-  const connectorUrl = process.env[connectorKey] ?? localValue(connectorKey);
-  if (!ownerUrl || !connectorUrl) throw new Error(`Set the Step 11 ${label} owner and connector URLs in ignored .dev.vars.`);
-  const owner = new URL(ownerUrl);
-  const connector = new URL(connectorUrl);
-  if (owner.hostname !== expectedHost || connector.hostname !== owner.hostname || connector.pathname !== owner.pathname) {
-    throw new Error(`Safety stop: the ${label} seed URL must match its configured Step 11 database.`);
+const targets = targetSpecs.map((spec) => {
+  const ownerUrl = process.env[spec.ownerKey] ?? localValue(spec.ownerKey);
+  const connectorUrl = process.env[spec.connectorKey] ?? localValue(spec.connectorKey);
+  const orgId = process.env[spec.orgKey] ?? localValue(spec.orgKey);
+  if (!ownerUrl || !connectorUrl || !orgId || /(?:replace-with|your-|^HOST$)/i.test(orgId)) {
+    throw new Error(`Safety stop: provide the Step 11 ${spec.label} owner URL, connector URL, and organization ID in ignored .dev.vars.`);
   }
 
+  let owner;
+  let connector;
+  try {
+    owner = new URL(ownerUrl);
+    connector = new URL(connectorUrl);
+  } catch {
+    throw new Error(`Safety stop: the Step 11 ${spec.label} database URLs are invalid.`);
+  }
+  if (!["postgres:", "postgresql:"].includes(owner.protocol) ||
+      owner.hostname !== expectedHost || connector.hostname !== expectedHost ||
+      decodeURIComponent(owner.pathname.slice(1)) !== spec.database ||
+      decodeURIComponent(connector.pathname.slice(1)) !== spec.database ||
+      /(?:HOST|PASSWORD|replace-with)/i.test(`${owner.hostname}${owner.pathname}${connector.hostname}${connector.pathname}`)) {
+    throw new Error(`Safety stop: the Step 11 ${spec.label} URLs must target its configured Neon database.`);
+  }
+  return { label: spec.label, ownerUrl, connectorUrl, orgId, database: spec.database };
+});
+if (targets[0].orgId === targets[1].orgId) {
+  throw new Error("Safety stop: shared and enterprise seed organization IDs must be different.");
+}
+
+const results = {};
+for (const { label, connectorUrl, orgId, database } of targets) {
   const sql = new Client({ connectionString: connectorUrl });
   await sql.connect();
   try {
@@ -108,36 +138,42 @@ for (const [label, ownerKey, connectorKey] of targets) {
       has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_schema
       FROM pg_roles r WHERE r.rolname = current_user`);
     const current = role.rows[0];
-    if (current?.database !== decodeURIComponent(owner.pathname.slice(1)) || !current.connector ||
+    if (current?.database !== database || !current.connector ||
         current.rolsuper || current.rolbypassrls || current.rolcreatedb || current.rolcreaterole || current.can_create_schema) {
       throw new Error(`Safety stop: the ${label} seed connection is not the least-privilege tenant connector.`);
     }
 
     await sql.query("BEGIN");
-    await sql.query("SELECT set_config('app.tenant_id', $1, true)", [TEST_ORG_ID]);
+    await sql.query("SELECT set_config('app.tenant_id', $1, true)", [orgId]);
     await upsert(sql, "customers", ["org_id", "id", "name", "email", "city"],
-      customers.map(([id, name, email, city]) => [TEST_ORG_ID, id, name, email, city]),
+      customers.map(([id, name, email, city]) => [orgId, id, name, email, city]),
       ["org_id", "id"], ["name", "email", "city"]);
   await upsert(sql, "products", ["org_id", "id", "sku", "name", "unit_price", "description"],
-    products.map(([id, sku, name, unitPrice, description]) => [TEST_ORG_ID, id, sku, name, unitPrice, description]),
+    products.map(([id, sku, name, unitPrice, description]) => [orgId, id, sku, name, unitPrice, description]),
     ["org_id", "id"], ["sku", "name", "unit_price", "description"]);
     await upsert(sql, "orders", ["org_id", "id", "customer_id", "status", "placed_at"],
-      orders.map(([id, customerId, status, placedAt]) => [TEST_ORG_ID, id, customerId, status, placedAt]),
+      orders.map(([id, customerId, status, placedAt]) => [orgId, id, customerId, status, placedAt]),
       ["org_id", "id"], ["customer_id", "status", "placed_at"]);
     await upsert(sql, "order_items", ["org_id", "order_id", "line_number", "product_id", "quantity", "unit_price"],
-      orderItems.map(([orderId, lineNumber, productId, quantity, unitPrice]) => [TEST_ORG_ID, orderId, lineNumber, productId, quantity, unitPrice]),
+      orderItems.map(([orderId, lineNumber, productId, quantity, unitPrice]) => [orgId, orderId, lineNumber, productId, quantity, unitPrice]),
       ["org_id", "order_id", "line_number"], [], 10);
 
-    const customerRows = await sql.query("SELECT id FROM customers WHERE org_id = $1 ORDER BY name, id LIMIT 100", [TEST_ORG_ID]);
-    const productRows = await sql.query("SELECT id FROM products WHERE org_id = $1 ORDER BY name, id LIMIT 100", [TEST_ORG_ID]);
+    const customerRows = await sql.query(
+      "SELECT id FROM customers WHERE org_id = $1 AND id = ANY($2::uuid[])",
+      [orgId, customers.map(([id]) => id)],
+    );
+    const productRows = await sql.query(
+      "SELECT id FROM products WHERE org_id = $1 AND id = ANY($2::uuid[])",
+      [orgId, products.map(([id]) => id)],
+    );
     const orderRows = await sql.query(
       `SELECT orders.id FROM orders
        INNER JOIN customers ON orders.org_id = customers.org_id AND orders.customer_id = customers.id
-       WHERE orders.org_id = $1 ORDER BY orders.placed_at, orders.id LIMIT 100`,
-      [TEST_ORG_ID],
+       WHERE orders.org_id = $1 AND orders.id = ANY($2::uuid[]) ORDER BY orders.placed_at, orders.id`,
+      [orgId, orders.map(([id]) => id)],
     );
-    if (customerRows.rowCount !== 5 || productRows.rowCount !== 8 || orderRows.rowCount !== 10) {
-      throw new Error(`Seed verification failed for ${label}.`);
+    if (customerRows.rowCount !== customers.length || productRows.rowCount !== products.length || orderRows.rowCount !== orders.length) {
+      throw new Error(`Seed verification failed for ${label}: customers=${customerRows.rowCount}/${customers.length}, products=${productRows.rowCount}/${products.length}, orders=${orderRows.rowCount}/${orders.length}.`);
     }
     await sql.query("COMMIT");
     results[label] = { list_customers: customerRows.rowCount, list_products: productRows.rowCount, list_orders: orderRows.rowCount };

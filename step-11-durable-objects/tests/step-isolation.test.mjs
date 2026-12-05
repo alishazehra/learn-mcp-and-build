@@ -6,9 +6,9 @@ const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.
 
 test("Step 11 configures its auth database and UserState Durable Object", () => {
   assert.equal(config.name, "learn-mcp-step-11");
-  assert.equal(config.d1_databases[0].database_name, "learn-mcp-step-11-auth");
-  assert.equal(config.env.development.d1_databases[0].database_name, "learn-mcp-step-11-auth");
-  assert.equal(config.d1_databases[0].database_id, "21611b47-b4ae-4a01-80b3-ceb92c2336b1");
+  assert.equal(config.d1_databases[0].database_name, "learn-mcp-step-11");
+  assert.equal(config.env.development.d1_databases[0].database_name, "learn-mcp-step-11");
+  assert.equal(config.d1_databases[0].database_id, "2882abd0-d939-4214-a02b-ea0f20b38f2e");
   assert.equal(config.env.development.d1_databases[0].database_id, config.d1_databases[0].database_id);
   assert.equal(config.ai.binding, "AI");
   assert.equal(config.env.development.ai.binding, "AI");

@@ -25,6 +25,7 @@ import { createTenantSkillsExtension } from "./skills";
 import { embedTexts } from "./embeddings";
 import { getUserStateStub } from "./user-state";
 import { saveDraftOrder } from "./user-state-core";
+import { logOrderPersistenceFailure } from "./order-logging";
 import { findProductsForTenant, searchPolicyForTenant } from "./db/semantic-search";
 import { addPolicyDocumentInput, replacePolicyDocumentForTenant, splitPolicyRules } from "./db/policy-documents";
 import {
@@ -467,7 +468,10 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
     const draft = await state.viewDraft();
     if (!draft) {
       const previous = await state.lastSubmission();
-      return previous ? result({ order: JSON.parse(previous.orderJson) as Record<string, unknown>, idempotentRetry: true }) : failure("There is no draft to submit. Add products first.");
+      if (!previous) return failure("There is no draft to submit. Add products first.");
+      const saved = JSON.parse(previous.orderJson) as Record<string, unknown>;
+      const order = saved.order as { id?: unknown } | undefined;
+      return result({ ...saved, ...(typeof order?.id === "string" ? { orderId: order.id } : {}), idempotentRetry: true });
     }
     const orderInput = createOrderInput.safeParse({ customerId: parsed.data.customerId, items: draft.items });
     if (!orderInput.success) return failure("The draft is invalid. Review its products and quantities before retrying.");
@@ -476,11 +480,12 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
         draft,
         parsed.data.customerId,
         (data) => inCompany(tenant, env, (client) => createOrderForTenant(client, tenant.orgId, { ...data, draftId: draft.draftId })),
-        (draftId, order) => state.completeSubmission(draftId, JSON.stringify(order)),
+        (draftId, order) => state.completeSubmission(draftId, draft.updatedAt, JSON.stringify(order)),
       );
-      return result(created);
+      return result({ ...created, orderId: created.order.id });
     } catch (error) {
       if (error instanceof CreateOrderValidationError) return failure(error.message);
+      logOrderPersistenceFailure(error);
       return failure("Could not save the draft as an order. The draft is unchanged; retry safely.");
     }
   });

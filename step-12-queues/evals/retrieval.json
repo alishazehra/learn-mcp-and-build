@@ -1,0 +1,53 @@
+{
+  "threshold": 0.55,
+  "minimumFoundInTopThree": 10,
+  "minimumCorrectAbstentions": 2,
+  "companies": [
+    {
+      "id": "shared",
+      "documents": [
+        {
+          "name": "Shared Sales Policy",
+          "passages": [
+            { "line": 1, "content": "Sales representatives may offer a discount of up to 10 percent. A larger discount requires sales manager approval." },
+            { "line": 2, "content": "Unused products in their original packaging may be returned within 30 days of purchase." },
+            { "line": 3, "content": "Opened temperature-controlled or cold-chain products cannot be returned unless they arrived damaged." },
+            { "line": 4, "content": "Invoices are due within 30 days. New customers must prepay their first two orders." },
+            { "line": 5, "content": "Cold storage equipment includes a two-year manufacturer warranty." }
+          ]
+        }
+      ],
+      "questions": [
+        { "query": "Can a sales rep take twenty percent off without asking a manager?", "expected": { "document": "Shared Sales Policy", "line": 1 } },
+        { "query": "How long can a buyer send back an unused item still in its original box?", "expected": { "document": "Shared Sales Policy", "line": 2 } },
+        { "query": "What happens if a refrigerated item arrives broken and the seal is opened?", "expected": { "document": "Shared Sales Policy", "line": 3 } },
+        { "query": "When must a first-time customer's initial purchases be paid?", "expected": { "document": "Shared Sales Policy", "line": 4 } },
+        { "query": "For how many years is a commercial freezer covered by its maker?", "expected": { "document": "Shared Sales Policy", "line": 5 } },
+        { "query": "What is the recommended training plan for a new astronomy intern?", "expected": "abstain" }
+      ]
+    },
+    {
+      "id": "enterprise_acme",
+      "documents": [
+        {
+          "name": "Acme Enterprise Sales Policy",
+          "passages": [
+            { "line": 1, "content": "For orders of at least 500 dollars, account managers may discount up to 15 percent. Larger discounts require director approval." },
+            { "line": 2, "content": "Sealed products may be returned within 45 days of delivery." },
+            { "line": 3, "content": "Opened products are not returnable unless they are defective." },
+            { "line": 4, "content": "Customers approved for credit may pay invoices within 45 days." },
+            { "line": 5, "content": "Refrigerated products must ship in insulated packaging." }
+          ]
+        }
+      ],
+      "questions": [
+        { "query": "What's the biggest markdown an account manager can give on a five-hundred-dollar order before approval?", "expected": { "document": "Acme Enterprise Sales Policy", "line": 1 } },
+        { "query": "How many days after delivery does a customer have to return an unopened item?", "expected": { "document": "Acme Enterprise Sales Policy", "line": 2 } },
+        { "query": "Can a buyer send back an unsealed item if it works properly?", "expected": { "document": "Acme Enterprise Sales Policy", "line": 3 } },
+        { "query": "What payment window applies to a company that has been granted credit?", "expected": { "document": "Acme Enterprise Sales Policy", "line": 4 } },
+        { "query": "How should chilled goods be packed during shipment?", "expected": { "document": "Acme Enterprise Sales Policy", "line": 5 } },
+        { "query": "Which office plants tolerate low light in a windowless room?", "expected": "abstain" }
+      ]
+    }
+  ]
+}

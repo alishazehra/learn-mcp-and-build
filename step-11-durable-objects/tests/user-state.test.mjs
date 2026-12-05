@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDraftLine, consumeWriteCallAtomically, saveDraftOrder, userStateName } from "../src/user-state-core.ts";
+import { addDraftLine, consumeWriteCallAtomically, draftMatchesSnapshot, saveDraftOrder, userStateName } from "../src/user-state-core.ts";
 
 class SerializedStorage {
   values = new Map();
@@ -48,9 +48,13 @@ test("twenty concurrent write checks pass and later calls are rate limited", asy
 
 test("draft flow combines lines and clears state only after the Neon save succeeds", async () => {
   let draft = addDraftLine(null, "product-a", 2, 100);
+  const previousDraft = draft;
   draft = addDraftLine(draft, "product-a", 3, 200);
   draft = addDraftLine(draft, "product-b", 1, 300);
   assert.deepEqual(draft.items, [{ productId: "product-a", quantity: 5 }, { productId: "product-b", quantity: 1 }]);
+  assert.notEqual(draft.draftId, previousDraft.draftId);
+  assert.equal(draftMatchesSnapshot(draft, previousDraft.draftId, previousDraft.updatedAt), false);
+  assert.equal(draftMatchesSnapshot(draft, draft.draftId, draft.updatedAt), true);
 
   const completion = [];
   const created = await saveDraftOrder(

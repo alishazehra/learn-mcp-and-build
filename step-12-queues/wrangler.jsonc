@@ -1,0 +1,151 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-12",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-05",
+	"minify": false,
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"redact_query_string": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": false,
+			"persist": true
+		}
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-12-auth",
+			"database_id": "2437a459-bb7e-4358-8e95-e3cfcfc6bba6",
+			"migrations_dir": "migrations"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "SHARED_DB",
+			"id": "be9d90f97fb340b6a720abcd80b5b63b"
+		},
+		{
+			"binding": "ENTERPRISE_DB",
+			"id": "2931e78d9d514569b26eda8c23e2590f"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	"queues": {
+		"producers": [
+			{
+				"binding": "ORDER_IMPORTS",
+				"queue": "learn-mcp-step-12-order-imports"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "learn-mcp-step-12-order-imports",
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				"max_retries": 3,
+				"dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+			},
+			{
+				"queue": "learn-mcp-step-12-order-imports-dlq",
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				"max_retries": 3
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"UserState"
+			]
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-12.step-11-durable-objects.workers.dev"
+	},
+	"env": {
+		"development": {
+			"observability": {
+				"enabled": false
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "USER_STATE",
+						"class_name": "UserState"
+					}
+				]
+			},
+			"migrations": [
+				{
+					"tag": "v1",
+					"new_sqlite_classes": [
+						"UserState"
+					]
+				}
+			],
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-12-development.step-12-queues.workers.dev"
+			},
+			"d1_databases": [
+				{
+					"database_name": "learn-mcp-step-12-auth",
+					"migrations_dir": "migrations",
+					"database_id": "2437a459-bb7e-4358-8e95-e3cfcfc6bba6",
+					"binding": "AUTH_DB"
+				}
+			],
+			"hyperdrive": [
+				{
+					"binding": "SHARED_DB",
+					"id": "be9d90f97fb340b6a720abcd80b5b63b"
+				},
+				{
+					"binding": "ENTERPRISE_DB",
+					"id": "2931e78d9d514569b26eda8c23e2590f"
+				}
+			],
+			"ai": {
+				"binding": "AI"
+			},
+			"queues": {
+				"producers": [
+					{
+						"binding": "ORDER_IMPORTS",
+						"queue": "learn-mcp-step-12-order-imports"
+					}
+				],
+				"consumers": [
+					{
+						"queue": "learn-mcp-step-12-order-imports",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 3,
+						"dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+					},
+					{
+						"queue": "learn-mcp-step-12-order-imports-dlq",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 3
+					}
+				]
+			}
+		}
+	}
+}
