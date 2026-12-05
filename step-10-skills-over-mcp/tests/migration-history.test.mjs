@@ -11,8 +11,10 @@ function localValue(name) {
 }
 
 test("step-10-dev migration baseline matches each migration exactly once", async (t) => {
-  const databaseUrl = localValue("STEP_10_SHARED_DATABASE_URL") ?? localValue("DATABASE_URL");
-  const expectedHost = localValue("STEP_10_NEON_HOST") ?? localValue("STEP_10_DEV_NEON_HOST");
+  const databaseUrl = process.env.STEP_10_MIGRATION_TEST_URL ??
+    localValue("STEP_10_SHARED_DATABASE_URL") ?? localValue("DATABASE_URL");
+  const expectedHost = process.env.STEP_10_MIGRATION_TEST_HOST ??
+    localValue("STEP_10_NEON_HOST") ?? localValue("STEP_10_DEV_NEON_HOST");
   if (!databaseUrl || !expectedHost || expectedHost.startsWith("replace-with-") || new URL(databaseUrl).hostname === "HOST") {
     t.skip("Set the Step 10 development branch and host in ignored .dev.vars to verify migration history.");
     return;

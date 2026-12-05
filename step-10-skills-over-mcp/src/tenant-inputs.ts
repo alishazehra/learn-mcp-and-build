@@ -17,10 +17,19 @@ const semanticSearchInput = z.object({
   query: z.string().trim().min(2).max(1_000),
   limit: z.number().int().min(1).max(5).optional(),
 }).strict();
+const playbookText = z.string().max(1_000);
+const updateCompanyPlaybookInput = z.object({
+  sales_targets: playbookText.optional(),
+  product_terms: playbookText.optional(),
+  signoff_steps: playbookText.optional(),
+}).strict().refine((input) => Object.values(input).some((value) => value !== undefined), {
+  message: "Provide at least one playbook field to update.",
+});
 
 export const toolInputSchemas = {
   getActiveCompany: emptyInput,
   listOrganizations: emptyInput,
+  switchCompany: z.object({ org_id_or_name: z.string().trim().min(1).max(200) }).strict(),
   list_customers: pageInput,
   listCustomers: pageInput,
   list_products: pageInput,
@@ -37,4 +46,6 @@ export const toolInputSchemas = {
   get_order: orderInput,
   get_schema: schemaInput,
   list_company_members: emptyInput,
+  get_company_playbook: emptyInput,
+  update_company_playbook: updateCompanyPlaybookInput,
 } as const;

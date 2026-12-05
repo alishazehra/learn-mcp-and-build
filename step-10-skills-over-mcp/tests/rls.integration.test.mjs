@@ -16,10 +16,13 @@ function localValue(name) {
 }
 
 test("development Neon enforces forced tenant RLS and clears pooled transaction context", async (t) => {
-  const ownerUrl = localValue("STEP_10_SHARED_DATABASE_URL") ?? localValue("DATABASE_URL");
-  const connectorUrl = localValue("CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SHARED_DB") ??
+  const ownerUrl = process.env.STEP_10_RLS_OWNER_DATABASE_URL ??
+    localValue("STEP_10_SHARED_DATABASE_URL") ?? localValue("DATABASE_URL");
+  const connectorUrl = process.env.STEP_10_RLS_CONNECTOR_DATABASE_URL ??
+    localValue("CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SHARED_DB") ??
     localValue("CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE");
-  const expectedHost = localValue("STEP_10_NEON_HOST") ?? localValue("STEP_10_DEV_NEON_HOST");
+  const expectedHost = process.env.STEP_10_RLS_TEST_HOST ??
+    localValue("STEP_10_NEON_HOST") ?? localValue("STEP_10_DEV_NEON_HOST");
   if (!ownerUrl || !connectorUrl || !expectedHost || expectedHost.startsWith("replace-with-") || new URL(ownerUrl).hostname === "HOST") {
     t.skip("Set the Step 10 development branch and owner/connector URLs in ignored .dev.vars to run RLS integration checks.");
     return;

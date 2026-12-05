@@ -7,7 +7,7 @@ import { createAuth, type AuthEnv } from "./auth";
 import { logMcpAuthentication, withOAuthDiagnostics } from "./auth-logging";
 import { consentPage, selectCompanyPage, signInPage } from "./auth-pages";
 import type { QueryClient } from "./db";
-import { activeCompanyDetails, hasTenantRole, resolveTenantOrForbidden, type TenantContext } from "./tenant";
+import { activeCompanyDetails, hasTenantRole, listOrganizationsForUser, resolveTenantOrForbidden, switchCompanyForSession, type TenantContext } from "./tenant";
 import { withTenantDatabase, type TenantDatabaseEnv } from "./tenant-router";
 import { consumeTenantRequest, type TenantRateLimitStore } from "./tenant-limits";
 import type { TenantStorageEnv } from "./tenant-storage";
@@ -20,6 +20,8 @@ import {
 } from "./db/create-order";
 import { createCustomerForTenant, createCustomerInput } from "./db/create-customer";
 import { createProductForTenant, createProductInput } from "./db/create-product";
+import { readCompanyPlaybook, updateCompanyPlaybook } from "./db/company-playbook";
+import { createTenantSkillsExtension } from "./skills";
 import { embedTexts } from "./embeddings";
 import { findProductsForTenant, searchPolicyForTenant } from "./db/semantic-search";
 import { addPolicyDocumentInput, replacePolicyDocumentForTenant, splitPolicyRules } from "./db/policy-documents";
@@ -77,11 +79,68 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env):
 
   server.registerTool("listOrganizations", {
     title: "List organizations",
-    description: "Show the organization selected by this verified connection. Reconnect to work in another company.",
+    description: "List all companies the signed-in user belongs to. Use getActiveCompany to see the company selected for this connection.",
     inputSchema: toolInputSchemas.listOrganizations,
     outputSchema,
     annotations: readOnly,
-  }, async () => result({ organizations: [activeCompanyDetails(tenant)] }));
+  }, async () => {
+    try {
+      return result({ organizations: await listOrganizationsForUser(tenant.userId, env.AUTH_DB) });
+    } catch {
+      return failure("Could not list your companies. Retry the request.");
+    }
+  });
+
+  server.registerTool("switchCompany", {
+    title: "Switch active company",
+    description: "Switch this Claude connection to a company you belong to. Supply its exact name or organization ID; future tools will use that company's database.",
+    inputSchema: toolInputSchemas.switchCompany,
+    outputSchema,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  }, async ({ org_id_or_name }) => {
+    try {
+      const company = await switchCompanyForSession(tenant.userId, tenant.sessionId, org_id_or_name, env.AUTH_DB);
+      return result({ activeCompany: company, message: "Company switched. Subsequent tool calls will use this company." });
+    } catch (error) {
+      return failure(error instanceof Error ? error.message : "Could not switch companies. Retry the request.");
+    }
+  });
+
+  server.registerTool("get_company_playbook", {
+    title: "Get company playbook",
+    description: "Read this company's sales targets, product terms, and sign-off steps. Use when Skills over MCP is unavailable.",
+    inputSchema: toolInputSchemas.get_company_playbook,
+    outputSchema,
+    annotations: readOnly,
+  }, async () => {
+    try {
+      return result({ orgId: tenant.orgId, playbook: await readCompanyPlaybook(env.AUTH_DB, tenant.orgId) });
+    } catch {
+      return failure("Could not read this company's playbook. Retry the request.");
+    }
+  });
+
+  server.registerTool("update_company_playbook", {
+    title: "Update company playbook",
+    description: "Update one or more sales targets, product terms, or sign-off steps for the active company. Admin only; each field is limited to 1,000 characters.",
+    inputSchema: toolInputSchemas.update_company_playbook,
+    outputSchema,
+    annotations: writeAction,
+  }, async (input) => {
+    if (!hasTenantRole(tenant, "admin")) return failure("Forbidden: this tool requires the company admin role.");
+    const parsed = toolInputSchemas.update_company_playbook.safeParse(input);
+    if (!parsed.success) return failure("Provide at least one playbook field, with each field at most 1,000 characters.");
+    try {
+      const fields = {
+        ...(parsed.data.sales_targets !== undefined ? { salesTargets: parsed.data.sales_targets } : {}),
+        ...(parsed.data.product_terms !== undefined ? { productTerms: parsed.data.product_terms } : {}),
+        ...(parsed.data.signoff_steps !== undefined ? { signoffSteps: parsed.data.signoff_steps } : {}),
+      };
+      return result({ orgId: tenant.orgId, playbook: await updateCompanyPlaybook(env.AUTH_DB, tenant.orgId, fields) });
+    } catch {
+      return failure("Could not update this company's playbook. Retry the request.");
+    }
+  });
 
   const listCustomers = async ({ limit, offset }: z.infer<typeof toolInputSchemas.list_customers>) => {
     const pageSize = limit ?? 20;
@@ -446,6 +505,7 @@ function createSalesMcpServer(tenant: TenantContext, env: Env): McpServer {
   );
   registerWidgetResources(server);
   registerSalesTools(server, tenant, env);
+  createTenantSkillsExtension(tenant, env).attach(server);
   return server;
 }
 
