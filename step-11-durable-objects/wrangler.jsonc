@@ -1,0 +1,105 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-11",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-05",
+	"minify": false,
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"redact_query_string": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": false,
+			"persist": true
+		}
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-11",
+			"database_id": "2882abd0-d939-4214-a02b-ea0f20b38f2e",
+			"migrations_dir": "migrations"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "SHARED_DB",
+			"id": "21c39cc6a1604702909b49e67f2a0ce6"
+		},
+		{
+			"binding": "ENTERPRISE_DB",
+			"id": "183bd745779e4fdca3e3668a14180921"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"UserState"
+			]
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-11.step-11-durable-objects.workers.dev"
+	},
+	"env": {
+		"development": {
+			"observability": {
+				"enabled": false
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "USER_STATE",
+						"class_name": "UserState"
+					}
+				]
+			},
+			"migrations": [
+				{
+					"tag": "v1",
+					"new_sqlite_classes": [
+						"UserState"
+					]
+				}
+			],
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-11-development.step-11-durable-objects.workers.dev"
+			},
+			"d1_databases": [
+				{
+					"database_name": "learn-mcp-step-11",
+					"migrations_dir": "migrations",
+					"database_id": "2882abd0-d939-4214-a02b-ea0f20b38f2e",
+					"binding": "AUTH_DB"
+				}
+			],
+			"hyperdrive": [
+				{
+					"binding": "SHARED_DB",
+					"id": "21c39cc6a1604702909b49e67f2a0ce6"
+				},
+				{
+					"binding": "ENTERPRISE_DB",
+					"id": "183bd745779e4fdca3e3668a14180921"
+				}
+			],
+			"ai": {
+				"binding": "AI"
+			}
+		}
+	}
+}
