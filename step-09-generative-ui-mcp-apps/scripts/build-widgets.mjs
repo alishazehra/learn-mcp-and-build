@@ -24,6 +24,8 @@ for (const [key, globalName, entry] of entries) {
     configFile: false,
     root,
     plugins: [react()],
+    // Vite library mode otherwise leaves React's development diagnostics in the iframe bundle.
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
     logLevel: "warn",
     build: {
       outDir,
