@@ -4,12 +4,14 @@ import { test } from "node:test";
 
 const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\uFEFF/, ""));
 
-test("Step 10 has its own named D1 and KV resources for production and development", () => {
+test("Step 10 has its own named D1 and KV resources", () => {
   assert.equal(config.name, "learn-mcp-step-10");
   assert.equal(config.d1_databases[0].database_name, "learn-mcp-step-10-auth");
-  assert.equal(config.env.development.d1_databases[0].database_name, "learn-mcp-step-10-development-auth");
-  assert.notEqual(config.d1_databases[0].database_id, config.env.development.d1_databases[0].database_id);
-  assert.notEqual(config.kv_namespaces[0].id, config.env.development.kv_namespaces[0].id);
+  assert.equal(config.env.development.d1_databases[0].database_name, "learn-mcp-step-10-auth");
+  assert.equal(config.d1_databases[0].database_id, "21611b47-b4ae-4a01-80b3-ceb92c2336b1");
+  assert.equal(config.env.development.d1_databases[0].database_id, config.d1_databases[0].database_id);
+  assert.equal(config.kv_namespaces[0].id, "7ce1587c2dd74c00b951477cb08a1a3a");
+  assert.equal(config.env.development.kv_namespaces[0].id, config.kv_namespaces[0].id);
   assert.equal(config.ai.binding, "AI");
   assert.equal(config.env.development.ai.binding, "AI");
 
