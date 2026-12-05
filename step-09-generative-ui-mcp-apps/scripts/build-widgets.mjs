@@ -38,7 +38,7 @@ for (const [key, globalName, entry] of entries) {
   const script = await readFile(path.join(outDir, files.find((file) => file.endsWith(".js"))), "utf8");
   const cssName = files.find((file) => file.endsWith(".css"));
   const css = cssName ? await readFile(path.join(outDir, cssName), "utf8") : "";
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><style>${css}</style></head><body><div id="root"></div><script type="module">${script}</script></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><style>${css}</style></head><body><div id="root"></div><script>${script}</script></body></html>`;
   const hash = createHash("sha256").update(html).digest("hex").slice(0, 12);
   resources[key] = { uri: `ui://stockroom/${key}-${hash}.html`, html };
 }
