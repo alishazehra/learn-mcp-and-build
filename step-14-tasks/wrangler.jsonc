@@ -1,0 +1,119 @@
+﻿{
+    "$schema":  "node_modules/wrangler/config-schema.json",
+    "name":  "learn-mcp-step-14",
+    "main":  "src/index.ts",
+    "compatibility_date":  "2026-12-06",
+    "minify":  false,
+    "observability":  {
+                          "enabled":  true,
+                          "head_sampling_rate":  1,
+                          "redact_query_string":  true,
+                          "logs":  {
+                                       "enabled":  true,
+                                       "head_sampling_rate":  1,
+                                       "invocation_logs":  false,
+                                       "persist":  true
+                                   }
+                      },
+    "d1_databases":  [
+                         {
+                             "binding":  "AUTH_DB",
+                             "database_name":  "learn-mcp-step-14-auth",
+                             "database_id":  "9ae9f9f0-0a4f-4b1c-adb3-298765e53cdf",
+                             "migrations_dir":  "migrations"
+                         }
+                     ],
+    "hyperdrive":  [
+                       {
+                           "binding":  "SHARED_DB",
+                           "id":  "d8b9e8fac1ae49a9a97b866c2c487741"
+                       },
+                       {
+                           "binding":  "ENTERPRISE_DB",
+                           "id":  "d8b9e8fac1ae49a9a97b866c2c487741"
+                       }
+                   ],
+    "durable_objects":  {
+                            "bindings":  [
+                                             {
+                                                 "name":  "USER_STATE",
+                                                 "class_name":  "UserState"
+                                             }
+                                         ]
+                        },
+    "migrations":  [
+                       {
+                           "tag":  "v1",
+                           "new_sqlite_classes":  [
+                                                      "UserState"
+                                                  ]
+                       }
+                   ],
+    "ai":  {
+               "binding":  "AI"
+           },
+    "vars":  {
+                 "BETTER_AUTH_URL":  "https://learn-mcp-step-14.step-11-durable-objects.workers.dev"
+             },
+    "env":  {
+                "development":  {
+                                    "observability":  {
+                                                          "enabled":  false
+                                                      },
+                                    "durable_objects":  {
+                                                            "bindings":  [
+                                                                             {
+                                                                                 "name":  "USER_STATE",
+                                                                                 "class_name":  "UserState"
+                                                                             }
+                                                                         ]
+                                                        },
+                                    "migrations":  [
+                                                       {
+                                                           "tag":  "v1",
+                                                           "new_sqlite_classes":  [
+                                                                                      "UserState"
+                                                                                  ]
+                                                       }
+                                                   ],
+                                    "vars":  {
+                                                 "BETTER_AUTH_URL":  "https://learn-mcp-step-14.step-11-durable-objects.workers.dev"
+                                             },
+                                    "d1_databases":  [
+                                                         {
+                                                             "database_name":  "learn-mcp-step-14-auth",
+                                                             "migrations_dir":  "migrations",
+                                                             "database_id":  "9ae9f9f0-0a4f-4b1c-adb3-298765e53cdf",
+                                                             "binding":  "AUTH_DB"
+                                                         }
+                                                     ],
+                                    "hyperdrive":  [
+                                                       {
+                                                           "binding":  "SHARED_DB",
+                                                           "id":  "d8b9e8fac1ae49a9a97b866c2c487741"
+                                                       },
+                                                       {
+                                                           "binding":  "ENTERPRISE_DB",
+                                                           "id":  "d8b9e8fac1ae49a9a97b866c2c487741"
+                                                       }
+                                                   ],
+                                    "ai":  {
+                                               "binding":  "AI"
+                                           },
+                                    "workflows":  [
+                                                      {
+                                                          "name":  "learn-mcp-step-14-development-sales-reports",
+                                                          "binding":  "SALES_REPORTS",
+                                                          "class_name":  "SalesReportWorkflow"
+                                                      }
+                                                  ]
+                                }
+            },
+    "workflows":  [
+                      {
+                          "name":  "learn-mcp-step-14-sales-reports",
+                          "binding":  "SALES_REPORTS",
+                          "class_name":  "SalesReportWorkflow"
+                      }
+                  ]
+}

@@ -73,4 +73,3 @@ What I learned: Queues deliver at least once, so the database row key and transa
 What was hard and how I got past it: Keeping order creation and its row status atomic while still letting valid rows succeed took careful transaction boundaries. I used the tenant router for each row and stored failures separately so one bad row does not block the rest.
 
 What I will learn next on my own: I will exercise transient database failures, DLQ processing, and membership removal during a live import, then compare the status in Claude and ChatGPT.
-
