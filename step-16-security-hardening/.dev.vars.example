@@ -1,0 +1,15 @@
+BETTER_AUTH_URL=https://learn-mcp-step-16.alishazehra645.workers.dev
+BETTER_AUTH_SECRET=replace-with-a-fresh-secret
+REQUEST_STATE_HMAC_SECRET=replace-with-a-separate-fresh-secret-at-least-32-characters
+DATABASE_URL=postgresql://stockroom_connector:PASSWORD@HOST/step16_shared?sslmode=require
+STEP_16_SHARED_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/step16_shared?sslmode=require
+STEP_16_ENTERPRISE_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/step16_tenant_1?sslmode=require
+STEP_16_NEON_HOST=replace-with-your-step-16-neon-endpoint-host
+STEP_16_DEV_NEON_HOST=replace-with-your-step-16-development-endpoint-host
+STEP_16_DEV_NEON_BRANCH_ID=replace-with-your-step-16-development-branch-id
+STEP_16_DEV_SHARED_DATABASE_URL=postgresql://OWNER:PASSWORD@replace-with-dev-host/neondb?sslmode=require&channel_binding=require
+STEP_16_DEV_CONNECTOR_DATABASE_URL=postgresql://stockroom_connector:PASSWORD@replace-with-dev-host/neondb?sslmode=require&channel_binding=require
+STEP_16_SHARED_ORG_ID=replace-with-the-shared-company-id-from-the-tenant-registry
+STEP_16_ENTERPRISE_ORG_ID=replace-with-the-dedicated-company-id-from-the-tenant-registry
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED=postgresql://stockroom_connector:PASSWORD@HOST/step16_shared?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_TENANT_1=postgresql://stockroom_connector:PASSWORD@HOST/step16_tenant_1?sslmode=require

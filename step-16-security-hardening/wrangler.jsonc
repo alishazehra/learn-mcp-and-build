@@ -1,0 +1,158 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-16",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-07",
+	"minify": false,
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"redact_query_string": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": false,
+			"persist": true
+		}
+	},
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "learn-mcp-step-16-auth",
+			"database_id": "fb4c7215-3cf4-4826-a36a-c62859b3ab34",
+			"migrations_dir": "migrations"
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE_SHARED",
+			"id": "c40078774d73431d8f419bd20afe62b5"
+		},
+		{
+			"binding": "HYPERDRIVE_TENANT_1",
+			"id": "95b15bce9cc74078a30c89cbd82eab43"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"UserState"
+			]
+		}
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-16.alishazehra645.workers.dev"
+	},
+	"env": {
+		"development": {
+			"observability": {
+				"enabled": false
+			},
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "USER_STATE",
+						"class_name": "UserState"
+					}
+				]
+			},
+			"migrations": [
+				{
+					"tag": "v1",
+					"new_sqlite_classes": [
+						"UserState"
+					]
+				}
+			],
+			"vars": {
+				"BETTER_AUTH_URL": "https://learn-mcp-step-16.alishazehra645.workers.dev"
+			},
+			"d1_databases": [
+				{
+					"database_name": "learn-mcp-step-16-auth",
+					"migrations_dir": "migrations",
+					"database_id": "fb4c7215-3cf4-4826-a36a-c62859b3ab34",
+					"binding": "AUTH_DB"
+				}
+			],
+			"hyperdrive": [
+				{
+					"binding": "HYPERDRIVE_SHARED",
+					"id": "c40078774d73431d8f419bd20afe62b5"
+				},
+				{
+					"binding": "HYPERDRIVE_TENANT_1",
+					"id": "95b15bce9cc74078a30c89cbd82eab43"
+				}
+			],
+			"ai": {
+				"binding": "AI"
+			},
+			"workflows": [
+				{
+					"name": "learn-mcp-step-16-development-sales-reports",
+					"binding": "SALES_REPORTS",
+					"class_name": "SalesReportWorkflow"
+				}
+			],
+			"queues": {
+				"producers": [
+					{
+						"binding": "BUSINESS_EVENTS",
+						"queue": "learn-mcp-step-16-development-events"
+					}
+				],
+				"consumers": [
+					{
+						"queue": "learn-mcp-step-16-development-events",
+						"max_batch_size": 10,
+						"max_batch_timeout": 5,
+						"max_retries": 5,
+						"dead_letter_queue": "learn-mcp-step-16-development-events-dlq"
+					}
+				]
+			}
+		}
+	},
+	"workflows": [
+		{
+			"name": "learn-mcp-step-16-sales-reports",
+			"binding": "SALES_REPORTS",
+			"class_name": "SalesReportWorkflow"
+		}
+	],
+	"triggers": {
+		"crons": [
+			"* * * * *"
+		]
+	},
+	"queues": {
+		"producers": [
+			{
+				"binding": "BUSINESS_EVENTS",
+				"queue": "learn-mcp-step-16-events"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "learn-mcp-step-16-events",
+				"max_batch_size": 10,
+				"max_batch_timeout": 5,
+				"max_retries": 5,
+				"dead_letter_queue": "learn-mcp-step-16-events-dlq"
+			}
+		]
+	}
+}
