@@ -1,6 +1,6 @@
-https://learn-mcp-step-17.alishazehra645.workers.dev/mcp
 
 # Step 17 notes
+Live MCP URL= https://learn-mcp-step-17.alishazehra645.workers.dev/mcp
 
 ## What was built
 - Tests in the Workers runtime (Vitest + Cloudflare's plugin) and the original Node suite: 93 passed, 3 skipped (the Neon integration tests need a configured branch).
