@@ -1,0 +1,14 @@
+BETTER_AUTH_URL=https://learn-mcp-step-15.step-11-durable-objects.workers.dev
+BETTER_AUTH_SECRET=replace-with-a-fresh-secret
+DATABASE_URL=postgresql://stockroom_connector:PASSWORD@HOST/neondb?sslmode=require
+STEP_15_SHARED_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/neondb?sslmode=require
+STEP_15_ENTERPRISE_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/enterprise_acme?sslmode=require
+STEP_15_NEON_HOST=replace-with-your-step-15-neon-endpoint-host
+STEP_15_DEV_NEON_HOST=replace-with-your-step-15-development-endpoint-host
+STEP_15_DEV_NEON_BRANCH_ID=replace-with-your-step-15-development-branch-id
+STEP_15_DEV_SHARED_DATABASE_URL=postgresql://OWNER:PASSWORD@replace-with-dev-host/neondb?sslmode=require&channel_binding=require
+STEP_15_DEV_CONNECTOR_DATABASE_URL=postgresql://stockroom_connector:PASSWORD@replace-with-dev-host/neondb?sslmode=require&channel_binding=require
+STEP_15_SHARED_ORG_ID=replace-with-the-shared-company-id-from-the-tenant-registry
+STEP_15_ENTERPRISE_ORG_ID=replace-with-the-dedicated-company-id-from-the-tenant-registry
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_SHARED_DB=postgresql://stockroom_connector:PASSWORD@HOST/neondb?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_ENTERPRISE_DB=postgresql://stockroom_connector:PASSWORD@HOST/enterprise_acme?sslmode=require

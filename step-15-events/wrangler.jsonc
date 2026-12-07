@@ -1,0 +1,154 @@
+{
+    "$schema":  "node_modules/wrangler/config-schema.json",
+    "name":  "learn-mcp-step-15",
+    "main":  "src/index.ts",
+    "compatibility_date":  "2026-12-06",
+    "minify":  false,
+    "observability":  {
+                          "enabled":  true,
+                          "head_sampling_rate":  1,
+                          "redact_query_string":  true,
+                          "logs":  {
+                                       "enabled":  true,
+                                       "head_sampling_rate":  1,
+                                       "invocation_logs":  false,
+                                       "persist":  true
+                                   }
+                      },
+    "d1_databases":  [
+                         {
+                             "binding":  "AUTH_DB",
+                             "database_name":  "learn-mcp-step-15-auth",
+                             "database_id":  "f6c9031f-65b2-43dc-b090-cb716eca698a",
+                             "migrations_dir":  "migrations"
+                         }
+                     ],
+    "hyperdrive":  [
+                       {
+                           "binding":  "SHARED_DB",
+                           "id":  "966b1b9dbfdd4cba91c5bd09eaa9c2cf"
+                       },
+                       {
+                           "binding":  "ENTERPRISE_DB",
+                           "id":  "95da3bad948f47258ac1b88a5d17096e"
+                       }
+                   ],
+    "durable_objects":  {
+                            "bindings":  [
+                                             {
+                                                 "name":  "USER_STATE",
+                                                 "class_name":  "UserState"
+                                             }
+                                         ]
+                        },
+    "migrations":  [
+                       {
+                           "tag":  "v1",
+                           "new_sqlite_classes":  [
+                                                      "UserState"
+                                                  ]
+                       }
+                   ],
+    "ai":  {
+               "binding":  "AI"
+           },
+    "vars":  {
+                 "BETTER_AUTH_URL":  "https://learn-mcp-step-15.alishazehra645.workers.dev"
+             },
+    "env":  {
+                "development":  {
+                                    "observability":  {
+                                                          "enabled":  false
+                                                      },
+                                    "durable_objects":  {
+                                                            "bindings":  [
+                                                                             {
+                                                                                 "name":  "USER_STATE",
+                                                                                 "class_name":  "UserState"
+                                                                             }
+                                                                         ]
+                                                        },
+                                    "migrations":  [
+                                                       {
+                                                           "tag":  "v1",
+                                                           "new_sqlite_classes":  [
+                                                                                      "UserState"
+                                                                                  ]
+                                                       }
+                                                   ],
+                                    "vars":  {
+                                                 "BETTER_AUTH_URL":  "https://learn-mcp-step-15.alishazehra645.workers.dev"
+                                             },
+                                    "d1_databases":  [
+                                                         {
+                                                             "database_name":  "learn-mcp-step-15-auth",
+                                                             "migrations_dir":  "migrations",
+                                                             "database_id":  "f6c9031f-65b2-43dc-b090-cb716eca698a",
+                                                             "binding":  "AUTH_DB"
+                                                         }
+                                                     ],
+                                    "hyperdrive":  [
+                                                       {
+                                                           "binding":  "SHARED_DB",
+                                                           "id":  "966b1b9dbfdd4cba91c5bd09eaa9c2cf"
+                                                       },
+                                                       {
+                                                           "binding":  "ENTERPRISE_DB",
+                                                           "id":  "95da3bad948f47258ac1b88a5d17096e"
+                                                       }
+                                                   ],
+                                    "ai":  {
+                                               "binding":  "AI"
+                                           },
+                                    "workflows":  [
+                                                      {
+                                                          "name":  "learn-mcp-step-15-development-sales-reports",
+                                                          "binding":  "SALES_REPORTS",
+                                                          "class_name":  "SalesReportWorkflow"
+                                                      }
+                                                  ],
+                                    "queues":  {
+                                                    "producers":  [
+                                                                      {
+                                                                          "binding":  "BUSINESS_EVENTS",
+                                                                          "queue":  "learn-mcp-step-15-development-events"
+                                                                      }
+                                                                  ],
+                                                    "consumers":  [
+                                                                      {
+                                                                          "queue":  "learn-mcp-step-15-development-events",
+                                                                          "max_batch_size":  10,
+                                                                          "max_batch_timeout":  5,
+                                                                          "max_retries":  5,
+                                                                          "dead_letter_queue":  "learn-mcp-step-15-development-events-dlq"
+                                                                      }
+                                                                  ]
+                                                }
+                                }
+            },
+    "workflows":  [
+                      {
+                          "name":  "learn-mcp-step-15-sales-reports",
+                          "binding":  "SALES_REPORTS",
+                          "class_name":  "SalesReportWorkflow"
+                      }
+                  ]
+    ,"triggers":  { "crons": ["* * * * *"] },
+    "queues":  {
+                    "producers":  [
+                                      {
+                                          "binding":  "BUSINESS_EVENTS",
+                                          "queue":  "learn-mcp-step-15-events"
+                                      }
+                                  ],
+                    "consumers":  [
+                                      {
+                                          "queue":  "learn-mcp-step-15-events",
+                                          "max_batch_size":  10,
+                                          "max_batch_timeout":  5,
+                                          "max_retries":  5,
+                                          "dead_letter_queue":  "learn-mcp-step-15-events-dlq"
+                                      }
+                                  ]
+                }
+}
