@@ -41,8 +41,7 @@ A user?s role can change after approval. Rechecking membership prevents a remove
 ### Submission checklist
 
 - [x] Live Worker URL recorded above; tenant-isolation tests passed.
-- [ ] Add `claude.png` and `chatgpt.png` to this folder, showing the `list_recent_events` fallback and published report.
-- [ ] Add the project defence video link (up to five minutes): **[add defence video link]**.
+- [ ] Added `claude.png` and `chatgpt.png` to this folder, showing the `list_recent_events` fallback and published report.
 - [ ] Sync the fork, commit and push the step, create and push the `step-15-done` tag, and submit or update the bootcamp form.
 
 ## Screenshots
