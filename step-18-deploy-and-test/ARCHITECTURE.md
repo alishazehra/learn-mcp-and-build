@@ -1,0 +1,34 @@
+# Step 18 architecture boundaries
+
+The server is one Cloudflare Worker. These are the boundaries every change must stay inside. `scripts/check-architecture.sh` enforces the ones a text search can see.
+
+## Modules
+
+- `src/index.ts` - the Worker entry point and MCP composition: tools, widget resources, auth routing, queue and scheduled handlers.
+- `src/tenant.ts`, `src/tenant-router.ts`, `src/tenant-storage.ts` - resolve the company once per request and build tenant-scoped names and keys.
+- `src/db/` - the only code that touches Postgres, through the tenant transaction helper.
+- `src/auth.ts` - Better Auth setup and the company-selection flow.
+- `src/widgets/` - React MCP Apps widgets and their resources.
+- `src/security.ts` - the tool-to-scope and role matrix.
+
+## Rules
+
+1. Only `src/db/index.ts` imports a database driver (`pg`, `@neondatabase/serverless`), runs `set_config`, or opens and closes a transaction.
+2. Tools, resources and widgets never import the database driver, and widgets never import `../db`.
+3. Durable Object names are built only by the tenant helpers: `idFromName` appears only in `src/user-state.ts`, around `userStateName(...)`.
+4. Company-prefixed storage keys are built only by the tenant helpers in `src/tenant.ts` and `src/user-state-core.ts`.
+5. No tool input schema accepts a company or user override: `src/tenant-inputs.ts` has no `orgId`, `org_id`, `userId` or `user_id` (except `switchCompany`'s `org_id_or_name`).
+
+Changing a rule and the code it governs is two changes, never one.
+
+## Environments
+
+The Worker runs in three Wrangler environments. Production is the top-level config; `env.staging` and `env.development` repeat every binding, because Wrangler bindings and vars do not inherit.
+
+1. Production and staging use separate Neon branches (`step-18` and `step-18-staging`) with different endpoint hosts and different `stockroom_connector` passwords. A branch-level restore or credential leak therefore affects one environment, not both.
+2. Production and staging never share a D1 database, Hyperdrive config, Queue, Workflow, Durable Object namespace or `BETTER_AUTH_URL`. `tests/step-isolation.test.mjs` compares the two configs and fails on any shared resource.
+3. Local development (`env.development`) points only at the staging branch and its data through `.dev.vars`, never at production. `NOTES.md` records which Neon databases each environment uses.
+4. Neon scripts take `--env production`, `--env staging` or `--env all` and resolve connection strings from the environment or ignored `.dev.vars`; no script guesses an environment. `scripts/neon-targets.mjs` is the only module that maps an environment to its databases, hosts and connector passwords. Production owner URLs exist only in the protected CI production job or a privileged environment.
+5. Secrets are set per environment with `wrangler secret put` and are never written to `wrangler.jsonc` or committed. Staging and production hold different `BETTER_AUTH_SECRET` and `REQUEST_STATE_HMAC_SECRET` values.
+6. A deploy changes one environment. There is no shared queue between environments, because a Queue has one consumer.
+
