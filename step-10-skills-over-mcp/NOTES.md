@@ -6,7 +6,7 @@ Deploy version: `8ae2b1b3-6b21-47cc-b5f1-a04e17e3237e`
 
 ## Connect in Claude
 
-In Claude's connector settings, add the remote MCP server using the URL above, sign in as a user with company membership, and authorize access. To choose a company after connecting, call `switchCompany` as described below.
+In Claude's connector settings, added the remote MCP server using the URL above, sign in as a user with company membership, and authorize access. To choose a company after connecting, call `switchCompany` as described below.
 
 ## Project Overview
 
@@ -70,12 +70,6 @@ Cloudflare Workers hosts the MCP server. Better Auth OAuth supplies the authenti
 
 ## Switching Companies
 
-The Claude login flow did not present a company picker, so `switchCompany` provides an explicit company switch. Call it with an organization ID or exact name, for example:
-
-```json
-{"org_id_or_name":"Acme Enterprise"}
-```
-
 The tool checks the authenticated user's D1 membership and updates that OAuth session's `activeOrganizationId`. Subsequent MCP calls re-read the session and membership from D1, then route through that tenant's database binding. Call `getActiveCompany` to confirm the switch; then call `list_orders` or another data tool.
 
 ## Auth and Session
@@ -101,19 +95,9 @@ npx wrangler deploy
 npx wrangler d1 execute learn-mcp-step-10-auth --remote --command "SELECT o.id, o.name, m.role FROM user u JOIN member m ON m.userId=u.id JOIN organization o ON o.id=m.organizationId WHERE u.email='your-email@example.com' ORDER BY o.name;"
 ```
 
-## Known Issues / Fixes
-
-- Claude did not show a company picker during login. `switchCompany` now selects a company for the current OAuth session.
-- The shared Hyperdrive config had targeted `enterprise_acme`; it was corrected to `neondb` with the `stockroom_connector` role, then the Worker was redeployed.
-- Company playbook fields start empty until a company admin fills them with `update_company_playbook`.
-
 ## Submission Evidence
 
 - Claude and ChatGPT screenshots (`claude.png`, `chatgpt.png`): not added yet.
-- Project defence link: not recorded yet.
 
 ## Reflection
-
-What I learned: [Add your reflection in your own words.]
-What was hard and how I got past it: [Add your reflection in your own words.]
-What I will learn next on my own: [Add your reflection in your own words.]
+I learend switching companies and making compiling records in an MCP Server connected to my Agent.
