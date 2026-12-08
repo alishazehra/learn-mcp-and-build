@@ -99,7 +99,7 @@ What I will learn next on my own: how the same dashboard behaves in ChatGPT, and
 
 Next steps:
 
-- Run the cross-client pass in ChatGPT and record it in `evals/manual-results.md`.
+- ChatGPT manual pass DONE - KPI + Bar chart PASS, screenshot in evals/chatgpt-kpi-chart.png
 - Generate `bge-m3` embeddings for the newly seeded products so `find_products` can match them.
 - Revisit staging when the Hyperdrive limit allows a real staging deployment.
 - Keep the production cron documented as disabled; the outbox still publishes on request paths.
