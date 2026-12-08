@@ -155,13 +155,3 @@ Reviewer test cases to run before submitting:
 | Pay with Stripe test card `4242 4242 4242 4242` | ✅ PASS - company becomes Pro on the webhook |
 | Cancel the Pro subscription | ✅ PASS - company returns to Free on the webhook |
 
-## What is still missing before submitting
-
-1. **The plan and usage gate (Step 20 Prompt 4) is still TODO.** Limits are stored and displayed, but nothing counts calls per company in `org:<orgId>` or refuses over-limit calls yet.
-2. Public **privacy policy and terms pages** (plus the documentation URL and support contact they reference).
-3. An **icon/logo**.
-4. **3-5 carousel screenshots** cropped to app responses, with prompt text (only one exists).
-5. **Reviewer test accounts** with credentials for Claude and ChatGPT.
-6. **ChatGPT listing:** the `LISTING_CHANNEL=chatgpt` setting, then domain verification, the plugin ZIP and a video walkthrough.
-7. A paid **Claude plan** for the account that submits.
-8. Legal review of the policy and terms drafts.
