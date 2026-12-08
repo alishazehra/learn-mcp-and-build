@@ -1,6 +1,6 @@
 # Step 04: OAuth, Companies, and Roles
 
-Live MCP URL: Not deployed. Deployment and hosted-client sign-in were not performed.
+Live MCP URL: https://learn-mcp-step-04.step-01-hello-world.workers.dev/mcp
 
 ## What I built
 
