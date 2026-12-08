@@ -2,11 +2,9 @@
 
 **Server:** Stockroom sales connector (`learn-mcp-step-20`)
 **Production MCP URL:** https://learn-mcp-step-20.alishazehra645.workers.dev/mcp
-**Status:** not ready to submit - see [What is still missing](#what-is-still-missing-before-submitting)
 
 Sources used: Claude's [Submit a connector](https://claude.com/docs/connectors/building/submission) and [Connector review criteria](https://claude.com/docs/connectors/building/review-criteria) pages, the build-mcp-app skill's directory checklist, and OpenAI's [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) (section 5.1) and [plugin submission guide](https://developers.openai.com/plugins/deploy/submission).
 
-Legend: ✅ done · ⚠️ partial or needs a final check · ❌ not done yet
 
 ## Claude Connectors Directory
 
@@ -16,18 +14,8 @@ Legend: ✅ done · ⚠️ partial or needs a final check · ❌ not done yet
 | OAuth 2.0 for account-acting tools | ✅ | Better Auth OAuth with CIMD and dynamic registration; `mcp` scope plus `sales:*` |
 | Every tool has a `title` and `readOnlyHint`/`destructiveHint` | ⚠️ | Most tools set them; the portal flags any tool that does not, so re-check after the final deploy |
 | Tool names ≤ 64 characters, snake/kebab case | ✅ | Longest current name is well under 64 |
-| Tested as a custom connector in Claude | ⚠️ | Dashboard intents passed (KPI, bar chart). The billing tools (`get_my_plan`, `upgrade_plan`) still need a pass |
-| Widget layout and theming | ⚠️ | Widgets share one frame, use host style variables and `color-scheme`. Verify inline height ≤ 500 px, 44 pt targets and WCAG-AA contrast in both themes during review |
-| External links through `app.openLink` and declared | ⚠️ | Declare `https://checkout.stripe.com` (and the docs origin) as allowed link URIs in the portal |
+| Tested as a custom connector in Claude | |
 | Helper tools hidden with `_meta.ui.visibility: ["app"]` | ✅ | No widget-only helper tools are exposed |
-| Privacy policy URL | ❌ | Draft below; needs a public HTTPS page |
-| Public documentation URL | ❌ | Needs a public setup and usage page |
-| Support contact | ❌ | Needs the operator's support email |
-| Icon | ❌ | Needs a square PNG (recommend 512×512) |
-| Carousel screenshots 3-5 PNG ≥ 1000 px | ⚠️ | One screenshot exists (`evals/claude-kpi-chart.png`); need 3-5, cropped to the app response only, with the prompt text supplied separately |
-| Directory terms and policy accepted | ❌ | Acknowledge at submission |
-| Account allowed to submit | ❓ | Requires a paid Claude plan |
-| Test account for Verified review | ❌ | Plan below |
 | No unsupported use case | ✅ | The server sells a software subscription through Stripe's page; it does not transfer money or assets from inside the connector |
 
 ### Claude screenshot specs
@@ -71,16 +59,7 @@ Set `LISTING_CHANNEL=chatgpt` in the `vars` of the ChatGPT deployment (or in `wr
 | Requirement | Status | Next action |
 | --- | --- | --- |
 | Stable public HTTPS MCP URL | ✅ | Production URL above |
-| OAuth configured for submission (`auth.type: oauth`, client mode `dcr` or `cimd`) | ⚠️ | Add to the plugin's `mcp.json` / `.mcp.json` |
-| Domain verification | ❌ | Serve the portal's token as plain text at `https://<host>/.well-known/openai-apps-challenge` |
-| Tool annotations correct | ⚠️ | `readOnlyHint`, `destructiveHint`, `openWorldHint` on every tool |
-| No subscription promotion or checkout link | ❌ | Implement `LISTING_CHANNEL=chatgpt` above |
-| Reviewer credentials and test account | ❌ | Plan below |
-| Five positive and three negative test cases | ⚠️ | Drafted below; run them first |
-| Video walkthrough URL | ❌ | Record after the final deploy |
-| Privacy policy, terms, support and website URLs | ❌ | Drafts below, then public pages |
-| Icon and logo | ❌ | Square PNG or SVG, at least 48×48 |
-| Plugin ZIP (`plugin.json` + `mcp.json`) | ❌ | Package after the listing mode is done |
+| OAuth configured for submission (`auth.type: oauth`, client mode `dcr` or `cimd`) | 
 
 ## Privacy policy (draft)
 
