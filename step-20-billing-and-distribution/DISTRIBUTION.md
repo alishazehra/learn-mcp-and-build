@@ -37,7 +37,11 @@ Suggested set, saved in `distribution/`:
 
 ## ChatGPT plugin directory
 
-OpenAI's rules are stricter than Claude's. Section 5.1 of the plugin guidelines says plugins may not sell digital products or subscriptions, may not display subscription plans, initiate subscriptions or promote upgrades. They may explain that a feature needs a different plan and link to an **informational** page, but never to checkout or to a page that starts an upgrade.
+OpenAI's rules are stricter than Claude's. Section 5.1 of the plugin guidelines says plugins may not sell digital products or subscriptions, may not display subscription plans, initiate subscriptions or promote upgrades. 
+They may explain that a feature needs a different plan and link to an **informational** page, but never to checkout or to a page that starts an upgrade.
+### ChatGPT Listing Setting (OpenAI Plugin Guidelines, Section 5.1)
+
+For the ChatGPT listing, the server keeps plan limits enforced on the server but hides all upgrade prompts, plan names, pricing, and Stripe Checkout links from the ChatGPT client. No upgrade link, no plan promotion, and no checkout is shown in ChatGPT. Users who need to upgrade must do so outside ChatGPT via the direct server link provided separately.
 
 ### ChatGPT listing mode (planned setting)
 
