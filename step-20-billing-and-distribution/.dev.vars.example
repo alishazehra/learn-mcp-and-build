@@ -1,0 +1,50 @@
+# Local Worker (wrangler dev) signs in against http://localhost:8787.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-fresh-secret
+REQUEST_STATE_HMAC_SECRET=replace-with-a-separate-fresh-secret-at-least-32-characters
+
+# Two Step 20 Neon branches:
+#   step-20          production: step19_shared, step19_tenant_1
+#   step-20-staging  staging:    step19_staging_shared, step19_staging_tenant_1
+# Each branch has its own endpoint host and its own learn_mcp_connector password.
+# Set different connector passwords on the two branches; the scripts refuse a
+# production and staging connector URL that share a password.
+# Local development uses the staging branch, never production.
+STEP_20_PROD_NEON_HOST=replace-with-your-production-neon-endpoint-host
+STEP_20_PROD_NEON_BRANCH_ID=replace-with-your-production-branch-id
+STEP_20_STAGING_NEON_HOST=replace-with-your-staging-neon-endpoint-host
+STEP_20_STAGING_NEON_BRANCH_ID=replace-with-your-staging-branch-id
+
+# Production. Production owner URLs are never kept on this machine: production
+# migrations run from the protected CI production job or a separate privileged
+# environment. The connector URLs below are only for creating that environment's
+# Hyperdrive configs; create those from the privileged environment if you prefer
+# to keep every production credential off this laptop.
+STEP_20_PRODUCTION_SHARED_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_shared?sslmode=require
+STEP_20_PRODUCTION_TENANT_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_tenant_1?sslmode=require
+STEP_20_PRODUCTION_SHARED_ORG_ID=replace-with-the-production-shared-company-id
+STEP_20_PRODUCTION_TENANT_ORG_ID=replace-with-the-production-enterprise-company-id
+
+# Staging. Run migrations, seeding and embeddings with --env staging.
+STEP_20_STAGING_SHARED_OWNER_URL=postgresql://neondb_owner:PASSWORD@HOST/step19_staging_shared?sslmode=require
+STEP_20_STAGING_SHARED_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_staging_shared?sslmode=require
+STEP_20_STAGING_TENANT_OWNER_URL=postgresql://neondb_owner:PASSWORD@HOST/step19_staging_tenant_1?sslmode=require
+STEP_20_STAGING_TENANT_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_staging_tenant_1?sslmode=require
+STEP_20_STAGING_SHARED_ORG_ID=replace-with-the-staging-shared-company-id
+STEP_20_STAGING_TENANT_ORG_ID=replace-with-the-staging-enterprise-company-id
+
+# Local development uses the staging branch and its data, never production.
+# There is no separate development database: the staging owner and connector
+# URLs above are also what the integration tests use.
+DATABASE_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_staging_shared?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_staging_shared?sslmode=require
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_TENANT_1=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_staging_tenant_1?sslmode=require
+
+# Evals and cross-client testing.
+STAGING_MCP_URL=https://learn-mcp-step-20-staging.your-subdomain.workers.dev/mcp
+STAGING_MCP_TOKEN=replace-with-a-staging-oauth-access-token
+ANTHROPIC_API_KEY=replace-with-an-eval-scoped-key
+
+# Stripe (test mode). Price IDs live in the Neon plans table, not here.
+STRIPE_SECRET_KEY=sk_test_replace-with-your-stripe-test-secret
+STRIPE_WEBHOOK_SECRET=whsec_replace-with-your-webhook-signing-secret
