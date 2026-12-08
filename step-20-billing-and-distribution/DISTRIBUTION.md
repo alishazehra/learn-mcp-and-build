@@ -25,16 +25,6 @@ Sources used: Claude's [Submit a connector](https://claude.com/docs/connectors/b
 - Provide the prompt text separately for each image.
 - No video or GIF.
 
-Suggested set, saved in `distribution/`:
-
-| File | Intent | Widget | Prompt text to supply |
-| --- | --- | --- | --- |
-| `claude-01-overview.png` | Headline totals | KPI card | How did we do this month? |
-| `claude-02-trend.png` | Six-month trend | Bar chart | Show monthly revenue for the last six months |
-| `claude-03-orders.png` | Order records | Data table | List the latest orders |
-| `claude-04-plan.png` | Plan and limits | KPI card | What is my plan? |
-| `claude-05-limit.png` | Limit reached | Error text | Try a call after the free limit is used |
-
 ## ChatGPT plugin directory
 
 OpenAI's rules are stricter than Claude's. Section 5.1 of the plugin guidelines says plugins may not sell digital products or subscriptions, may not display subscription plans, initiate subscriptions or promote upgrades. 
