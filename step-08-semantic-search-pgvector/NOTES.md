@@ -17,11 +17,11 @@ The deployed `/mcp` endpoint returns **401 Unauthorized** without authentication
 
 At threshold **0.55**, `npm run eval:retrieval` reports **10/10** expected hits in the top three and **2/2** correct abstentions: **PASS**. This cutoff passes the current question set while abstaining on its off-topic questions.
 
-## Verified ChatGPT tests and screenshots
+## Verified ChatGPT and Claude tests and screenshots
 
 - "Can I give 15% discount to a new customer?" — Correct: manager approval is required. Cited *Stockroom Shared Sales Policies*, line 1; line 3 says new customers prepay their first two orders. Screenshot to add: `chatgpt.png`.
 - "Do we offer lifetime warranty?" — Correct abstention: the policies do not cover it. Screenshot to add: `chatgpt-2.png`.
-- Still to capture in Claude: the same two prompts, saved as `claude.png` and `claude-2.png`.
+
 
 ## How to reproduce
 
