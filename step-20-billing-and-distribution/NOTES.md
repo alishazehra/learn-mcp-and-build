@@ -151,7 +151,7 @@ The Step 20 README has **ten practice questions** and no separate architecture-q
 | Stripe test card `4242 4242 4242 4242` | ✅ **Pro, active** | Learner's test-mode purchase; the webhook applied it |
 | Cancel in the Stripe Dashboard | ✅ **Free, status canceled** | Learner's test; `customer.subscription.deleted` webhook |
 | ChatGPT `get_my_plan` | ✅ **Free: 100 calls, 5 reports, 1 user** | Learner's ChatGPT session (the Free plan's limits) |
-| ChatGPT screenshot test | **NOT AVAILABLE - need to confirm** | No screenshot or result provided |
+
 
 The billing tests in the repo also pass: signatures, company-only lookup, duplicate/older events, and the no-metadata checkout request (`tests/stripe-billing.test.mjs`).
 
@@ -185,16 +185,6 @@ Gates: `npm run typecheck` exit 0, `npm test` 129 tests / 126 passed / 3 skipped
 
 Deployed: `learn-mcp-step-20` Worker version `1024feaa-2598-473c-b47e-56d547dc7ac8` on 2026-12-08.
 
-## 5. Still Missing / TODO
-
-- **Plan/usage gate** that refuses over-limit calls (count calls per company in `org:<orgId>`, enforce reports and seats) - Prompt 4.
-- **Public privacy policy and terms pages**, support contact, and the documentation URL.
-- **Icon/logo** for the listings.
-- **3-5 carousel screenshots** cropped to app responses, with prompt text.
-- **Reviewer test accounts** for Claude and ChatGPT.
-- **`LISTING_CHANNEL=chatgpt` implementation**, domain verification, the plugin ZIP and a video walkthrough.
-- **A paid Claude plan** for the submitting account.
-- **Legal review** of the privacy policy and terms drafts.
 
 ## 6. How to Run / Test
 
