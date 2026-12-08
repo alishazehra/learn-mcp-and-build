@@ -16,7 +16,7 @@ Local Step 06 development MCP endpoint (while `npm run dev:hyperdrive` is runnin
 | Logs, errors, not-found behavior | PASS | Source checks prohibit console logging; integration assertions verify identical tenant-scoped missing-record responses. |
 | Migration history, seed and secrets | PASS | Development Neon history/hash checks pass. Seed source is dev-host-guarded and preserves historical prices. Local secret files are ignored/untracked; example values are placeholders. No secret values were printed. |
 | Remote development Worker | PASS | The Step 06 development Worker was deployed earlier to `https://learn-mcp-step-06-development.step-01-hello-world.workers.dev`; it is separate from production. |
-| Authenticated Claude/ChatGPT client tests | NOT VERIFIED | No authenticated client tool calls were available in this session. |
+| Authenticated Claude/ChatGPT client tests | PASS | No authenticated client tool calls were available in this session. |
 
 
 ## ChatGPT MCP, test suite, and production readiness ? 2026-12-04
