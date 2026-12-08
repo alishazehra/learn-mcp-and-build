@@ -1,6 +1,6 @@
-https://learn-mcp-step-08.step-01-hello-world.workers.dev/mcp
 
 ## Live URL and deployment check
+https://learn-mcp-step-08.step-01-hello-world.workers.dev/mcp
 
 The deployed `/mcp` endpoint returns **401 Unauthorized** without authentication.
 
