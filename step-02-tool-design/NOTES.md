@@ -1,4 +1,4 @@
-https://learn-mcp-step-02.step-01-hello-world.workers.dev/mcp
+**LIVE MCP URL**= https://learn-mcp-step-02.step-01-hello-world.workers.dev/mcp
 
 # Step 02: Tool Design Notes
 
