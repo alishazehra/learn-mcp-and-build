@@ -67,11 +67,9 @@ Set `LISTING_CHANNEL=chatgpt` in the `vars` of the ChatGPT deployment (or in `wr
 
 ## Privacy policy (draft)
 
-> Replace every `[PLACEHOLDER]`. Have a lawyer review before publishing.
 
 **Stockroom Sales Connector Privacy Policy**
 
-Effective date: [DATE] · Operator: [OPERATOR LEGAL NAME] · Contact: [PRIVACY EMAIL]
 
 We run the Stockroom sales connector, an MCP server you connect to from an AI application such as Claude or ChatGPT. This policy explains the data we handle.
 
