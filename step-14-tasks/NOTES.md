@@ -1,4 +1,4 @@
-**Live MCP**= https://learn-mcp-step-14.step-11-durable-objects.workers.dev/mcp
+**Live MCP URL**= https://learn-mcp-step-14.step-11-durable-objects.workers.dev/mcp
 
 # Step 14: Tasks
 
