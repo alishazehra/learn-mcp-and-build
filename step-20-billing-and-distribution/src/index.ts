@@ -5,7 +5,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { createAuth } from "./auth";
 import { logMcpAuthentication, withOAuthDiagnostics } from "./auth-logging";
-import { consentPage, selectCompanyPage, signInPage } from "./auth-pages";
+import { consentPage, plansPage, selectCompanyPage, signInPage } from "./auth-pages";
 import type { QueryClient } from "./db";
 import { activeCompanyDetails, createTenantEnvelope, hasTenantRole, listOrganizationsForUser, resolveTenantOrForbidden, switchCompanyForSession, type TenantContext } from "./tenant";
 import { withTenantDatabase } from "./tenant-router";
@@ -54,10 +54,12 @@ import { installToolAudit } from "./tool-audit";
 import { addMcpCorsHeaders, handleMcpPreflight, useRootProtectedResourceChallenge } from "./mcp-http";
 import { normalizeOAuthPath, withRequiredSalesScopes } from "./oauth-path";
 import { createCheckoutSession, handleStripeWebhook, supportsUrlElicitation } from "./billing";
-import { getPlan, getSubscription, latestOpenCheckoutSession, listPlans, recordCheckoutSession, type PlanRow } from "./db/billing";
+import { getCompanyPlan, getPlan, getSubscription, latestOpenCheckoutSession, listPlans, recordCheckoutSession, type PlanRow } from "./db/billing";
+import { getCompanyUsageStub } from "./company-usage";
 
 export { UserState } from "./user-state";
 export { SalesReportWorkflow } from "./sales-report-workflow";
+export { CompanyUsage } from "./company-usage";
 
 type Output = Record<string, unknown>;
 type JsonRpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: unknown };
@@ -126,6 +128,70 @@ function upgradeResponse(
 
 async function inCompany<T>(tenant: TenantContext, env: Env, run: (client: QueryClient) => Promise<T>): Promise<T> {
   return withTenantDatabase(env, tenant, run);
+}
+
+const billingExemptTools = new Set(["get_my_plan", "upgrade_plan"]);
+
+function toolErrorResult(requestId: unknown, message: string, output: Output): Record<string, unknown> {
+  return {
+    jsonrpc: "2.0",
+    id: requestId ?? null,
+    result: {
+      content: [{ type: "text" as const, text: message }],
+      structuredContent: markUntrustedBusinessData(output),
+      isError: true,
+    },
+  };
+}
+
+/**
+ * Company-wide plan and usage gate. Runs after the tool name and tenant are
+ * known and before any tool handler. get_my_plan and upgrade_plan stay
+ * available so a company at its limit can still see the plan and pay.
+ */
+async function usageGate(env: Env, tenant: TenantContext, toolName: string, requestId: unknown): Promise<Response | undefined> {
+  if (billingExemptTools.has(toolName)) return undefined;
+  try {
+    const plan = await inCompany(tenant, env, (client) => getCompanyPlan(client, tenant.orgId));
+    if (!plan) return undefined;
+    const usage = getCompanyUsageStub(env, tenant.orgId);
+
+    let seats = 0;
+    try {
+      const row = await env.AUTH_DB.prepare("SELECT count(*) AS n FROM member WHERE organizationId = ?1")
+        .bind(tenant.orgId).first<{ n: number }>();
+      seats = Number(row?.n ?? 0);
+    } catch {
+      seats = 0;
+    }
+
+    let reason: string | undefined;
+    if (seats > plan.userLimit) {
+      reason = `This company has ${seats} users but the ${plan.name} plan allows ${plan.userLimit}.`;
+    } else {
+      const call = await usage.consumeCall({ callsLimit: plan.toolCallsLimit });
+      if (!call.allowed) {
+        reason = `You have used all ${plan.toolCallsLimit} tool calls on the ${plan.name} plan this month.`;
+      } else if (toolName === "generate_sales_report" || toolName === "start_sales_report") {
+        const report = await usage.checkReport({ reportsLimit: plan.reportsLimit });
+        if (!report.allowed) reason = `You have used all ${plan.reportsLimit} sales reports on the ${plan.name} plan this month.`;
+      }
+    }
+    if (!reason) return undefined;
+
+    const upgradeUrl = `${env.BETTER_AUTH_URL}/plans`;
+    const message = `${reason} Upgrade at ${upgradeUrl}, or ask me to upgrade to Pro or Team. Limits reset on the first of next month (UTC).`;
+    return Response.json(toolErrorResult(requestId, message, {
+      error: reason,
+      upgradeUrl,
+      plan: plan.code,
+      toolCallsLimit: plan.toolCallsLimit,
+      reportsLimit: plan.reportsLimit,
+      userLimit: plan.userLimit,
+    }));
+  } catch {
+    return Response.json(toolErrorResult(requestId, "Could not check your plan and usage. Retry the request.", { error: "usage_check_failed" }));
+  }
 }
 
 async function writeLimitError(tenant: TenantContext, env: Env): Promise<string | undefined> {
@@ -366,12 +432,14 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env, 
         subscription: await getSubscription(client, tenant.orgId),
       }));
       const current = plans.find((plan) => plan.code === (subscription?.planCode ?? "free")) ?? plans[0];
+      const usage = await getCompanyUsageStub(env, tenant.orgId).peek();
       return result({
         view: { kind: "kpi", title: "Plan and usage" },
         currentPlan: current ? {
           code: current.code, name: current.name, price: current.priceCents / 100,
           toolCallsLimit: current.toolCallsLimit, reportsLimit: current.reportsLimit, userLimit: current.userLimit,
         } : null,
+        usage,
         status: subscription?.status ?? "none",
         currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
         plans: plans.map((plan) => ({
@@ -380,9 +448,9 @@ function registerSalesTools(server: McpServer, tenant: TenantContext, env: Env, 
         })),
         kpis: current ? [
           { id: "plan", label: "Plan", value: current.name, format: "text" },
-          { id: "calls", label: "Calls / month", value: current.toolCallsLimit ?? "unlimited", format: current.toolCallsLimit === null ? "text" : "integer" },
-          { id: "reports", label: "Reports / month", value: current.reportsLimit ?? "unlimited", format: current.reportsLimit === null ? "text" : "integer" },
-          { id: "users", label: "Users", value: current.userLimit, format: "integer" },
+          { id: "calls", label: "Calls this month", value: current.toolCallsLimit === null ? String(usage.calls) : `${usage.calls}/${current.toolCallsLimit}`, format: "text" },
+          { id: "reports", label: "Reports this month", value: current.reportsLimit === null ? String(usage.reports) : `${usage.reports}/${current.reportsLimit}`, format: "text" },
+          { id: "users", label: "Users allowed", value: current.userLimit, format: "integer" },
         ] : [],
         message: "Payment happens on Stripe's page, outside this chat. Ask to upgrade to Pro or Team for a checkout link.",
       }, widgetUris.kpiCard);
@@ -1185,7 +1253,16 @@ export function createSalesMcpServer(tenant: TenantContext, env: Env, ctx: Execu
   installToolAudit(server, tenant, () => getUserStateStub(env, tenant.orgId, tenant.userId).consumeRequest());
   registerWidgetResources(server);
   registerSalesTools(server, tenant, env, ctx, confirmationCodec);
-  registerSalesReportTools(server, tenant, env, () => writeLimitError(tenant, env), confirmationCodec);
+  registerSalesReportTools(server, tenant, env, () => writeLimitError(tenant, env), confirmationCodec,
+    async () => {
+      const plan = await inCompany(tenant, env, (client) => getCompanyPlan(client, tenant.orgId));
+      const usage = await getCompanyUsageStub(env, tenant.orgId).peek();
+      return { used: usage.reports, limit: plan?.reportsLimit ?? null };
+    },
+    async () => {
+      const plan = await inCompany(tenant, env, (client) => getCompanyPlan(client, tenant.orgId));
+      return getCompanyUsageStub(env, tenant.orgId).consumeReport({ reportsLimit: plan?.reportsLimit ?? null });
+    });
   createTenantSkillsExtension(tenant, env).attach(server);
   return server;
 }
@@ -1226,6 +1303,9 @@ export default {
         new Response(selectCompanyPage, { headers: { "Content-Type": "text/html; charset=utf-8" } }),
       );
     }
+    if (request.method === "GET" && url.pathname === "/plans") {
+      return new Response(plansPage, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
     if (url.pathname !== "/mcp") {
       return withOAuthDiagnostics(request, (authenticatedRequest) =>
         auth.handler(normalizeOAuthPath(withRequiredSalesScopes(authenticatedRequest))));
@@ -1250,6 +1330,8 @@ export default {
             if (typeof toolName !== "string") return Response.json({ error: "Bad request: tool name is required." }, { status: 400 });
             const denied = requireToolPermission({ scope: claims.scope }, tenant, toolName);
             if (denied) return denied;
+            const gate = await usageGate(env, tenant, toolName, body.id);
+            if (gate) return gate;
           }
           if (body && typeof body === "object" && ["tasks/get", "tasks/update", "tasks/cancel"].includes(body.method ?? "")) {
             const taskResponse = await handleSalesTaskRequest(body, env, tenant);

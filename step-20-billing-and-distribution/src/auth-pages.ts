@@ -144,3 +144,20 @@ export const selectCompanyPage = `<!doctype html>
     load().catch((cause) => { error.textContent = cause.message || 'Could not load companies.'; });
   </script>
 </html>`;
+
+export const plansPage = `<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stockroom plans</title>
+  <style>body{font:16px system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#202124}h1{margin-bottom:.5rem}table{width:100%;border-collapse:collapse;margin-top:1.5rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid #ddd}small{color:#555}</style>
+  <h1>Stockroom plans</h1>
+  <p>To change plan, open your Stockroom connector in Claude or ChatGPT and ask it to upgrade to Pro or Team. Payment happens on Stripe's page, never in this chat.</p>
+  <table>
+    <tr><th>Plan</th><th>Price</th><th>Calls / month</th><th>Reports / month</th><th>Users</th></tr>
+    <tr><td>Free</td><td>$0</td><td>100</td><td>5</td><td>1</td></tr>
+    <tr><td>Pro</td><td>$19</td><td>1,000</td><td>50</td><td>5</td></tr>
+    <tr><td>Team</td><td>$49</td><td>5,000</td><td>Unlimited</td><td>20</td></tr>
+  </table>
+  <p><small>Limits reset on the first of each month (UTC). This page never takes payment.</small></p>
+</html>`;

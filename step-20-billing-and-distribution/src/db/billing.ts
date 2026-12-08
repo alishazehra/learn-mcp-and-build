@@ -47,12 +47,22 @@ export async function getPlanByPriceId(client: QueryClient, priceId: string): Pr
   return result.rows[0];
 }
 
-export async function getSubscription(client: QueryClient, orgId: string): Promise<SubscriptionRow | undefined> {
-  const result = await client.query<SubscriptionRow>(
+export async function getSubscription(client: QueryClient, orgId: string): Promise<SubscriptionRow | undefined> {  const result = await client.query<SubscriptionRow>(
     `SELECT org_id AS "orgId", plan_code AS "planCode", status,
             stripe_customer_id AS "stripeCustomerId", stripe_subscription_id AS "stripeSubscriptionId",
             current_period_end AS "currentPeriodEnd", version
      FROM company_subscriptions WHERE org_id = $1 LIMIT 1`,
+    [orgId],
+  );
+  return result.rows[0];
+}
+
+/** The company's effective plan: its subscription's plan, or Free. */
+export async function getCompanyPlan(client: QueryClient, orgId: string): Promise<PlanRow | undefined> {
+  const result = await client.query<PlanRow>(
+    `SELECT ${planColumns} FROM plans
+     WHERE code = COALESCE((SELECT plan_code FROM company_subscriptions WHERE org_id = $1), 'free')
+     LIMIT 1`,
     [orgId],
   );
   return result.rows[0];

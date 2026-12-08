@@ -54,8 +54,8 @@ violations "transaction control outside src/db/index.ts" 'query\(["'"'"'](BEGIN|
 # Rule 2: widgets never reach into the database layer.
 violations "widget imports the database layer" 'from ["'"'"']\.\./db' '' 'src/widgets'
 
-# Rule 3: Durable Object names come only from the tenant helper.
-violations "idFromName outside src/user-state.ts" 'idFromName\(' '^src/user-state\.ts:'
+# Rule 3: Durable Object names come only from the tenant helpers.
+violations "idFromName outside src/user-state.ts" 'idFromName\(' '^src/(user-state|company-usage)\.ts:'
 bad_do_names=$(search 'idFromName\(' src/user-state.ts | grep -vE 'idFromName\(userStateName\(' || true)
 if [ -n "$bad_do_names" ]; then
   echo "FAIL: user-state.ts builds a Durable Object name without userStateName()"
@@ -63,6 +63,14 @@ if [ -n "$bad_do_names" ]; then
   status=1
 else
   echo "PASS: Durable Object names are built with userStateName()"
+fi
+bad_usage_names=$(search 'idFromName\(' src/company-usage.ts | grep -vE 'idFromName\(companyUsageName\(' || true)
+if [ -n "$bad_usage_names" ]; then
+  echo "FAIL: company-usage.ts builds a Durable Object name without companyUsageName()"
+  printf '%s\n' "$bad_usage_names" | sed 's/^/  /'
+  status=1
+else
+  echo "PASS: company usage object names are built with companyUsageName()"
 fi
 
 # Rule 4: company-prefixed keys come only from the tenant helpers.

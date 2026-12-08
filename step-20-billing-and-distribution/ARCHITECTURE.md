@@ -15,7 +15,7 @@ The server is one Cloudflare Worker. These are the boundaries every change must 
 
 1. Only `src/db/index.ts` imports a database driver (`pg`, `@neondatabase/serverless`), runs `set_config`, or opens and closes a transaction.
 2. Tools, resources and widgets never import the database driver, and widgets never import `../db`.
-3. Durable Object names are built only by the tenant helpers: `idFromName` appears only in `src/user-state.ts`, around `userStateName(...)`.
+3. Durable Object names are built only by the tenant helpers: `idFromName` appears only in `src/user-state.ts` (around `userStateName(...)`) and `src/company-usage.ts` (around `companyUsageName(...)`).
 4. Company-prefixed storage keys are built only by the tenant helpers in `src/tenant.ts` and `src/user-state-core.ts`.
 5. No tool input schema accepts a company or user override: `src/tenant-inputs.ts` has no `orgId`, `org_id`, `userId` or `user_id` (except `switchCompany`'s `org_id_or_name`).
 6. One tool result renders one widget through `src/widgets/frame.tsx`. There is no combined dashboard renderer, and the model's widget choice is advisory: the sales-dashboard skill orders the widgets.

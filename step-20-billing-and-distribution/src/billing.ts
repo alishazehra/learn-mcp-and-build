@@ -116,14 +116,18 @@ export async function createCheckoutSession(
   return { id: session.id, url: session.url };
 }
 
-export function supportsUrlElicitation(server: McpServer, context: ServerContext): boolean {
-  const metadata = (context.mcpReq.envelope ?? context.mcpReq._meta) as Record<string, unknown> | undefined;
+export function supportsUrlElicitation(server: McpServer, context: ServerContext): boolean {  const metadata = (context.mcpReq.envelope ?? context.mcpReq._meta) as Record<string, unknown> | undefined;
   const capabilities = metadata?.[CLIENT_CAPABILITIES_META_KEY] as Record<string, unknown> | undefined;
   const elicitation = capabilities?.elicitation;
   if (!elicitation || typeof elicitation !== "object") return false;
   const modes = elicitation as Record<string, unknown>;
   // A bare declaration is form support (2025 meaning), so URL must be explicit.
   return Object.hasOwn(modes, "url");
+}
+
+/** A cancelled or unpaid plan stops queued report work at its next run-time check. */
+export function subscriptionAllowsReports(status: string | null | undefined): boolean {
+  return status !== "canceled" && status !== "unpaid";
 }
 
 async function serviceTenant(env: Env, orgId: string): Promise<TenantContext> {

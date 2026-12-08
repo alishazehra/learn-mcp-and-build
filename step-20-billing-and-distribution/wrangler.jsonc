@@ -38,6 +38,10 @@
 			{
 				"name": "USER_STATE",
 				"class_name": "UserState"
+			},
+			{
+				"name": "COMPANY_USAGE",
+				"class_name": "CompanyUsage"
 			}
 		]
 	},
@@ -46,6 +50,12 @@
 			"tag": "v1",
 			"new_sqlite_classes": [
 				"UserState"
+			]
+		},
+		{
+			"tag": "v2",
+			"new_sqlite_classes": [
+				"CompanyUsage"
 			]
 		}
 	],
@@ -116,6 +126,10 @@
 					{
 						"name": "USER_STATE",
 						"class_name": "UserState"
+					},
+					{
+						"name": "COMPANY_USAGE",
+						"class_name": "CompanyUsage"
 					}
 				]
 			},
@@ -124,6 +138,12 @@
 					"tag": "v1",
 					"new_sqlite_classes": [
 						"UserState"
+					]
+				},
+				{
+					"tag": "v2",
+					"new_sqlite_classes": [
+						"CompanyUsage"
 					]
 				}
 			],
@@ -190,6 +210,10 @@
 					{
 						"name": "USER_STATE",
 						"class_name": "UserState"
+					},
+					{
+						"name": "COMPANY_USAGE",
+						"class_name": "CompanyUsage"
 					}
 				]
 			},
@@ -198,6 +222,12 @@
 					"tag": "v1",
 					"new_sqlite_classes": [
 						"UserState"
+					]
+				},
+				{
+					"tag": "v2",
+					"new_sqlite_classes": [
+						"CompanyUsage"
 					]
 				}
 			],

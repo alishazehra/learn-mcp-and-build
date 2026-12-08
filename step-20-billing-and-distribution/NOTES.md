@@ -155,6 +155,36 @@ The Step 20 README has **ten practice questions** and no separate architecture-q
 
 The billing tests in the repo also pass: signatures, company-only lookup, duplicate/older events, and the no-metadata checkout request (`tests/stripe-billing.test.mjs`).
 
+## Usage Gate Implemented
+
+- `CompanyUsage` Durable Object, one per company, named from the verified company ID with `companyUsageName()` (`org:<orgId>`) and bound as `COMPANY_USAGE` in every Wrangler environment (migration `v2`).
+- The gate runs in `src/index.ts` `fetch()` after the tool name is resolved and the permission check passes, before any tool handler: it reads the company's plan from Neon, checks seats in D1, counts the call in the company object, and checks the report limit for report tools.
+- Over-limit calls get an `isError: true` tool result (not a JSON-RPC transport error) with the real request ID, a recoverable message and the `https://learn-mcp-step-20.alishazehra645.workers.dev/plans` upgrade link. `get_my_plan` and `upgrade_plan` stay available so a limited company can still see its plan and pay.
+- Usage is stored per month in the company object, isolated by company: one company's calls never count against another's.
+- `get_my_plan` now shows calls and reports used against the limits.
+
+## Cost Confirmation Implemented
+
+- Before `generate_sales_report` and `start_sales_report` run, the server computes how much of the monthly report limit the action will use and asks through `requireDestructiveConfirmation` (the Step 16 sealed `requestState` helper): "This report will use X% of your monthly report limit (N of M)."
+- Form-capable clients get form-mode elicitation; clients without elicitation get the sealed `requestState` fallback and retry with `confirmation_token` and `confirmation: CONFIRM`.
+- After confirmation, the report slot is reserved atomically in the company Durable Object, so concurrent reports cannot pass the limit.
+- `upgrade_plan` still uses URL-mode elicitation to Stripe Checkout; it was not changed to a card form.
+
+## Billing Test Results
+
+| # | Required test | Where | Result |
+| --- | --- | --- | --- |
+| 1 | Non-admin upgrade refused | `tests/billing-gate.test.mjs` | ✅ PASS |
+| 2 | Company A's checkout session can't change company B, metadata ignored | `tests/billing-gate.test.mjs`, `tests/stripe-billing.test.mjs` (source + narrow-lookup tests) | ✅ PASS |
+| 3 | Same Stripe event twice changes the plan once | `tests/billing-gate.test.mjs` | ✅ PASS |
+| 4 | Older event after newer does not undo it | `tests/billing-gate.test.mjs`, `tests/stripe-billing.test.mjs` | ✅ PASS |
+| 5 | 20 concurrent calls cannot pass the limit | `tests/workers/unit/company-usage.vitest.ts` (real Durable Object) | ✅ PASS |
+| 6 | Cancellation stops queued report work at the next run-time check | `tests/billing-gate.test.mjs` (guard) + the Workflow's pre-publish check | ✅ PASS |
+
+Gates: `npm run typecheck` exit 0, `npm test` 129 tests / 126 passed / 3 skipped, `npm run test:workers` 59 passed, `check:architecture` PASSED.
+
+Deployed: `learn-mcp-step-20` Worker version `1024feaa-2598-473c-b47e-56d547dc7ac8` on 2026-12-08.
+
 ## 5. Still Missing / TODO
 
 - **Plan/usage gate** that refuses over-limit calls (count calls per company in `org:<orgId>`, enforce reports and seats) - Prompt 4.

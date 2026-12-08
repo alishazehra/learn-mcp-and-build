@@ -8,6 +8,7 @@ import type { BusinessEventMessage } from "./event-delivery-core";
 export type Env = AuthEnv & TenantDatabaseEnv & TenantStorageEnv & {
   REQUEST_STATE_HMAC_SECRET: string;
   USER_STATE: DurableObjectNamespace<UserState>;
+  COMPANY_USAGE: DurableObjectNamespace<import("./company-usage").CompanyUsage>;
   SALES_REPORTS: Workflow<SalesReportParams>;
   BUSINESS_EVENTS: Queue<BusinessEventMessage>;
   AI: Ai;

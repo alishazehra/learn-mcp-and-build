@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/server";
+import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { CreateTaskResultV2Schema, hasTaskClientCapabilityV2 } from "@modelcontextprotocol/ext-tasks/core/v2";
 import type { Env } from "./env";
@@ -79,22 +79,55 @@ function statusReportSummary(summary: SalesReportSummary) {
   };
 }
 
+async function costGate(
+  server: McpServer,
+  context: ServerContext,
+  tenant: TenantContext,
+  codec: ConfirmationCodec,
+  toolName: string,
+  args: Record<string, unknown>,
+  input: { confirmation_token?: string; confirmation?: string },
+  reportCost: () => Promise<{ used: number; limit: number | null }>,
+  reserveReport: () => Promise<{ allowed: boolean }>,
+) {
+  const cost = await reportCost();
+  if (cost.limit === null) return undefined;
+  const percent = Math.min(100, Math.ceil(((cost.used + 1) / cost.limit) * 100));
+  const decision = await requireDestructiveConfirmation({
+    server, context, codec, tenant, toolName, arguments: args,
+    phrase: "CONFIRM",
+    summary: `This report will use ${percent}% of your monthly report limit (${cost.used + 1} of ${cost.limit}).`,
+    confirmationToken: input.confirmation_token,
+    confirmation: input.confirmation,
+  });
+  if (!decision.confirmed) return decision.response;
+  const reserved = await reserveReport();
+  if (!reserved.allowed) {
+    return toolResponse({ error: "The monthly report limit was reached." }, "The monthly report limit was reached. Ask a company admin to upgrade.");
+  }
+  return undefined;
+}
+
 export function registerSalesReportTools(
   server: McpServer,
   tenant: TenantContext,
   env: Env,
   checkWriteLimit: () => Promise<string | undefined>,
   confirmationCodec: ConfirmationCodec,
+  reportCost: () => Promise<{ used: number; limit: number | null }>,
+  reserveReport: () => Promise<{ allowed: boolean }>,
 ): void {
   server.registerTool("start_sales_report", {
     title: "Start a one-year sales report",
-    description: "Start a durable report for the last year of this company's orders. It reads sales in pages, totals sales by month, product, and customer, then waits up to seven days for an admin to approve publication. Returns a run ID immediately.",
+    description: "Start a durable report for the last year of this company's orders. It reads sales in pages, totals sales by month, product, and customer, then waits up to seven days for an admin to approve publication. Returns a run ID immediately. If the result asks for cost confirmation, retry with its confirmation_token and confirmation CONFIRM.",
     inputSchema: toolInputSchemas.start_sales_report,
     outputSchema: startOutputSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-  }, async () => {
+  }, async (input, context) => {
     const limited = await checkWriteLimit();
     if (limited) return toolResponse({ runId: null, status: null, currentStep: null, error: limited }, limited);
+    const cost = await costGate(server, context, tenant, confirmationCodec, "start_sales_report", {}, input, reportCost, reserveReport);
+    if (cost) return cost;
 
     const runId = crypto.randomUUID();
     const envelope = createTenantEnvelope(tenant);
@@ -131,13 +164,15 @@ export function registerSalesReportTools(
   // MCP Tasks surfaces this handle immediately; workflow state is the durable task record.
   const generateReportTool = server.registerTool("generate_sales_report", {
     title: "Generate a sales report",
-    description: "Start an asynchronous sales report and return its task handle immediately when Tasks are supported. Choose 12 or 18 months; an 18-month report asks for confirmation before reading orders.",
+    description: "Start an asynchronous sales report and return its task handle immediately when Tasks are supported. Choose 12 or 18 months; an 18-month report asks for confirmation before reading orders. If the result asks for cost confirmation, retry with its confirmation_token and confirmation CONFIRM.",
     inputSchema: toolInputSchemas.generate_sales_report,
     _meta: { ui: { resourceUri: widgetUris.salesReport }, "ui/resourceUri": widgetUris.salesReport },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-  }, async ({ periodMonths }, context) => {
+  }, async ({ periodMonths, confirmation_token, confirmation }, context) => {
     const limited = await checkWriteLimit();
     if (limited) return toolResponse({ error: limited }, limited);
+    const cost = await costGate(server, context, tenant, confirmationCodec, "generate_sales_report", { periodMonths }, { confirmation_token, confirmation }, reportCost, reserveReport);
+    if (cost) return cost;
     const runId = crypto.randomUUID();
     const periodEnd = new Date().toISOString();
     const periodStartDate = new Date(periodEnd);

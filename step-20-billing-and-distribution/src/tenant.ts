@@ -230,6 +230,12 @@ export function tenantObjectName(context: TenantContext): string {
   return tenantKey(context, "user", context.userId);
 }
 
+/** Company-wide Durable Object name for billing usage, never per user. */
+export function companyUsageName(orgId: string): string {
+  if (!orgId) throw new Error("Verified company ID is required.");
+  return `org:${encodeURIComponent(orgId)}`;
+}
+
 export function createTenantEnvelope(context: TenantContext, requestId = crypto.randomUUID()): TenantEnvelope {
   if (requestId.length === 0) throw new Error("Tenant envelope requestId must not be empty.");
   return Object.freeze({ orgId: context.orgId, userId: context.userId, requestId });

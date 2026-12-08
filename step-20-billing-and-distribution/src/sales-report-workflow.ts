@@ -3,6 +3,8 @@ import type { QueryClient } from "./db";
 import { resolveTenant, TenantResolutionError, type TenantContext, type TenantEnvelope } from "./tenant";
 import { withTenantDatabase } from "./tenant-router";
 import { findPendingSalesReportsForStarter, getSalesReport, publishSalesReport, readSalesReportPage, saveSalesReportForApproval, updateSalesReportState } from "./db/sales-reports";
+import { getSubscription } from "./db/billing";
+import { subscriptionAllowsReports } from "./billing";
 import { addSalesReportPage, emptySalesReportAccumulator, reportApprovalEventSchema, reportConfirmationEventSchema, salesReportParamsSchema, salesReportSummary, type ReportApprovalEvent, type ReportConfirmationEvent, type SalesReportAccumulator, type SalesReportParams } from "./sales-report-types";
 import type { Env } from "./env";
 import { areReportActorsCurrentlyAuthorized } from "./report-authorization";
@@ -210,6 +212,12 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, SalesReportPara
       }, async () => {
         const before = await withReportServiceTenant(this.env, params.tenant, (client) => getSalesReport(client, params.tenant.orgId, params.runId));
         if (before?.status === "published") return true;
+        // Authority at run time: a cancelled plan stops the work before it publishes.
+        const subscription = await withReportServiceTenant(this.env, params.tenant, (client) => getSubscription(client, params.tenant.orgId));
+        if (!subscriptionAllowsReports(subscription?.status)) {
+          await setReportState(this.env, params, "cancelled", "Stopped: company plan inactive", "The company's plan was cancelled, so the report was not published.");
+          return false;
+        }
         if (!before || before.starterUserId !== params.tenant.userId || before.approverUserId !== approval.approverUserId) {
           await setReportState(this.env, params, "refused", "Approval could not be verified", "The approval could not be verified; the report was not published.");
           return false;
