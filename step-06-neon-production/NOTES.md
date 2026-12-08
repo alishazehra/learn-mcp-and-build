@@ -27,11 +27,6 @@ Local Step 06 development MCP endpoint (while `npm run dev:hyperdrive` is runnin
 | Planted bug 3: missing org_id predicate | PASS | Separate query-level mutation check rejects the missing predicate, which RLS alone would mask. |
 | create_order automated success/validation/price/rollback checks | PASS | Existing tests verify tenant-scoped creation, invalid and cross-tenant references, database-sourced prices, and transaction rollback through a fake client. The live tenant matrix checks cross-tenant create_order rejection. No live order was created by these tests.
 
-## Remaining manual actions
-
-1. In ChatGPT, reconnect or refresh the existing custom MCP app's tool list, complete its OAuth sign-in, then run authenticated `tools/list` and the seeded-data read-only calls. Compare their outputs to the SQL reference values above. ChatGPT MCP evidence remains pending.
-2. Reconcile the migration-owner / no-TRUNCATE / no-SECURITY-DEFINER conflict in the official README before changing the role design.
-3. Before any authorized production work, verify the production Neon branch and endpoint, provision its connector credential, configure a separate production Hyperdrive with caching disabled, bind it only in the root Worker environment, and resolve the production Worker secret names.
 
 ## Production blocker reassessment — 2026-12-04
 
