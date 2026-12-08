@@ -28,11 +28,6 @@ Local Step 06 development MCP endpoint (while `npm run dev:hyperdrive` is runnin
 | create_order automated success/validation/price/rollback checks | PASS | Existing tests verify tenant-scoped creation, invalid and cross-tenant references, database-sourced prices, and transaction rollback through a fake client. The live tenant matrix checks cross-tenant create_order rejection. No live order was created by these tests.
 
 
-## Production blocker reassessment — 2026-12-04
-
-| Item | Status | Evidence | |
-| Production changes | PASS / none | This audit made no production API, database, secret, Worker, or Hyperdrive changes and did not deploy. |
-
 **Clarification needed from Panaversity:** should the migration login be exempt from the no-TRUNCATE rule (while the connector remains prohibited), or may a tightly scoped SECURITY DEFINER migration mechanism be used despite the README summary's explicit prohibition? If neither is allowed, migrations must be executed by a separate trusted operator outside the constrained migration login, and the README must clarify what “owner role that runs migrations” means. No role redesign is compliant until this is resolved.
 ## Final production readiness recheck — 2026-12-04
 
