@@ -101,7 +101,6 @@ We run the Stockroom sales connector, an MCP server you connect to from an AI ap
 
 **Stockroom Sales Connector Terms of Service**
 
-Effective date: [DATE] · Operator: [OPERATOR LEGAL NAME] · Contact: [SUPPORT EMAIL]
 
 1. **The service.** The connector gives an AI application access to your company's Stockroom sales data and actions. You connect it with your own sign-in.
 2. **Accounts and authorization.** You must be a member of the company whose data you access. You are responsible for who you invite and for keeping your sign-in secure.
