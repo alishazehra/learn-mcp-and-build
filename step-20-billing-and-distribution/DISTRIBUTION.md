@@ -63,7 +63,7 @@ Set `LISTING_CHANNEL=chatgpt` in the `vars` of the ChatGPT deployment (or in `wr
 | Requirement | Status | Next action |
 | --- | --- | --- |
 | Stable public HTTPS MCP URL | ✅ | Production URL above |
-| OAuth configured for submission (`auth.type: oauth`, client mode `dcr` or `cimd`) | 
+| OAuth configured for submission | ✅ | (`auth.type: oauth`, client mode `dcr` or `cimd`) | 
 
 ## Privacy policy (draft)
 
