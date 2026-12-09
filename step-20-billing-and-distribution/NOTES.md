@@ -222,3 +222,17 @@ npm run check:architecture
 - "Upgrade me to Pro" → Checkout link (test card `4242 4242 4242 4242`).
 
 Remember: widgets, skills and the model never decide who has paid; the server does, on every call.
+
+## Reflection
+
+Step 20 was where Stockroom stopped being a school project and started feeling like a real product someone could actually pay for.
+
+The hardest part was not Stripe. It was accepting that "the model will behave" is not a billing strategy. If the plan check lives in a widget, in a skill, or in a tool description, a direct call can skip it. The check has to live on the server, on every call, against that company's real usage. Writing the `CompanyUsage` Durable Object named by `org:<orgId>` finally made that click for me - one company, one counter, serialized, so 20 concurrent calls cannot sneak past the limit.
+
+The second hardest part was the webhook. I had to learn to trust nothing from the client or from Stripe metadata. The only safe source is the stored checkout session / subscription record we created ourselves. And an event ID has to be recorded, otherwise the same `checkout.session.completed` twice would apply the upgrade twice. The version guard was the same lesson again: an older event arriving late must never undo a newer one.
+
+What surprised me: cancelling was harder than upgrading. Upgrading is one happy path. Cancelling has to stop queued report work at the next run-time check, otherwise a cancelled company keeps getting work it no longer pays for.
+
+What I will do differently next time: I will design the plan limits from cost first - what does one call, one report, one user actually cost to run - and only then pick the price. In this step I did that backwards at first, picking Pro $19 / Team $49 and then checking if the limits made sense.
+
+What I will learn next: How to run a real launch - privacy policy, terms, test account, screenshots, and a directory listing - without leaking customer data in the demo, and how to handle refunds and failed payments without breaking a company's access by mistake.
