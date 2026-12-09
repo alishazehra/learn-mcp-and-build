@@ -2,6 +2,8 @@
 ## Live URL
 https://learn-mcp-step-21.alishazehra645.workers.dev/mcp
 
+* Defense Video: https://youtu.be/Cl95OR7tToY
+
 ## What This Is
 Stockroom Inventory is an AI-native inventory and purchasing app for small distributors and retailers in Pakistan. Staff manage stock, suppliers and purchase orders by asking Claude or ChatGPT, and the right screen appears in the chat.
 
