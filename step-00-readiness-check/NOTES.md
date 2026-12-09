@@ -8,12 +8,12 @@
 
 ## Checks
 
-| Check | Passed? | What I read |
+| Check | Passed? | Notes |
 | --- | --- | --- |
-| 1. Fork synced | Yes | Apna fork clone kar liya: learn-mcp-and-build |
-| 2. Node 24+ | Yes | Node v26.13.1 hai, requirement se naya hai |
-| 3. Git + GitHub | Yes | git clone command se clone ho gaya, GitHub Desktop use nahi kiya |
-| 4. Wrangler | Yes | wrangler 4.168.0 chal raha hai |
-| 5. Coding Agent | Yes | Codex use kar rahi hoon |
-| 6. Cloudflare Account | Pending | Free account Step 01 me banana hai |
-| 7. Book / Lessons | Yes | Step 00 aur Step 01 ka README parh liya |
+| 1. Fork synced | Yes | learn-mcp-and-build |
+| 2. Node 24+ | Yes | Node v26.13.1 |
+| 3. Git + GitHub | Yes | Cloned with git clone command, did not use GitHub Desktop |
+| 4. Wrangler | Yes | Wrangler 4.168.0 is running |
+| 5. Coding Agent | Yes | Using Codex |
+| 6. Cloudflare Account | Pending | Free account to be created in Step 01 |
+| 7. Book / Lessons | Yes | Step 00 and lessons read |
