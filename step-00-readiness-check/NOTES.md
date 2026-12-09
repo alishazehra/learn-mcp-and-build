@@ -15,5 +15,5 @@
 | 3. Git + GitHub | Yes | Cloned with git clone command, did not use GitHub Desktop |
 | 4. Wrangler | Yes | Wrangler 4.168.0 is running |
 | 5. Coding Agent | Yes | Using Codex |
-| 6. Cloudflare Account | Pending | Free account to be created in Step 01 |
+| 6. Cloudflare Account | Yes | Free account to be created in Step 01 |
 | 7. Book / Lessons | Yes | Step 00 and lessons read |
