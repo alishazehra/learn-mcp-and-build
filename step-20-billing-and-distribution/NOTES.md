@@ -113,7 +113,7 @@ This is **Stockroom's sales connector**, a remote MCP server for a startup that 
 The Step 20 README has **ten practice questions** and no separate architecture-question section; its architecture ideas ("Why this technology", "Key concepts") are covered in Section 2 above. Each answer below is the README's key, checked against this repo.
 
 **1. A paid plan allows 1,000 report runs a month. Where must the check happen?**
-**D - on the server, on every call, against the company's usage count.** The Worker path checks permissions per call and the design puts plan/usage checks there too. Hiding a button, metered Stripe billing or a tool description cannot stop a direct call. *Code status:* the server-side scope/role check exists (`src/security.ts`); the usage-counter gate is **NOT AVAILABLE** yet - it is Prompt 4 TODO.
+**D - on the server, on every call, against the company's usage count.** The Worker path checks permissions per call and the design puts plan/usage checks there too. Hiding a button, metered Stripe billing or a tool description cannot stop a direct call. **_Code status:_ Implemented - CompanyUsage Durable Object (org:<orgId>) counts every call on the server, before the tool handler runs.**
 
 **2. A user asks to upgrade from inside Claude. How should payment happen?**
 **B - a URL-mode elicitation opens Stripe Checkout outside the chat.** Implemented in `upgradeResponse` (`inputRequired.elicitUrl` when the client declares URL elicitation) with a plain-link fallback, and `createCheckoutSession` on the server. A card element in chat, an OAuth sign-in to Stripe, or charging a saved card after a form are all wrong.
@@ -122,10 +122,10 @@ The Step 20 README has **ten practice questions** and no separate architecture-q
 **A - verify the signature and record each event ID so repeats do nothing.** Implemented: `stripe_events` + `stripeEventExists` / `recordStripeEvent`, plus the version guard.
 
 **4. Two calls arrive at once with one report run left. Where should usage be counted?**
-**C - in a Durable Object named from the company ID alone.** That is the design (serialized atomic counting). *Code status:* **NOT AVAILABLE** - the current `UserState` DO is per company+user for rate limits; the org-level usage counter is not implemented yet (Prompt 4).
+**C - in a Durable Object named from the company ID alone.** That is the design (serialized atomic counting). **Code status: Implemented - org-level counter in CompanyUsage DO, tested with 20 concurrent calls in tests/workers/unit/company-usage.vitest.ts.**
 
 **5. A costly action will start a paid job and the client supports elicitation. What happens first?**
-**B - a form elicitation stating the cost, with a two-call fallback.** *Code status:* **NOT AVAILABLE** - cost confirmation is not implemented yet.
+**B - a form elicitation stating the cost, with a two-call fallback.Code status: Implemented - requireDestructiveConfirmation asks "This report will use X% of your monthly report limit" before generate_sales_report / start_sales_report run.**
 
 **6. A personal `~/.claude/skills/` skill works locally but not in a cloud session. Why?**
 **A - cloud sessions load skills enabled for the Claude account, not `~/.claude/skills/`.** This is about Claude Code, not this server; the repo's `.claude/skills/` travel with the fork.
