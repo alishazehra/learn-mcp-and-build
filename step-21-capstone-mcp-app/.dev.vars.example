@@ -1,0 +1,42 @@
+# Local Worker (wrangler dev) signs in against http://localhost:8787.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-fresh-secret
+REQUEST_STATE_HMAC_SECRET=replace-with-a-separate-fresh-secret-at-least-32-characters
+
+# The Worker connects directly to one Neon database with DATABASE_URL (below).
+# The host and branch values here are for the migration and seed scripts only.
+# Local development uses the staging branch, never production.
+STEP_21_PROD_NEON_HOST=replace-with-your-production-neon-endpoint-host
+STEP_21_PROD_NEON_BRANCH_ID=replace-with-your-production-branch-id
+STEP_21_STAGING_NEON_HOST=replace-with-your-staging-neon-endpoint-host
+STEP_21_STAGING_NEON_BRANCH_ID=replace-with-your-staging-branch-id
+
+# Production. Production owner URLs are never kept on this machine: production
+# migrations run from the protected CI production job or a separate privileged
+# environment. Keep every production credential off this laptop if you prefer.
+STEP_21_PRODUCTION_SHARED_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_shared?sslmode=require
+STEP_21_PRODUCTION_TENANT_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_tenant_1?sslmode=require
+STEP_21_PRODUCTION_SHARED_ORG_ID=replace-with-the-production-shared-company-id
+STEP_21_PRODUCTION_TENANT_ORG_ID=replace-with-the-production-enterprise-company-id
+
+# Staging. Run migrations, seeding and embeddings with --env staging.
+STEP_21_STAGING_SHARED_OWNER_URL=postgresql://neondb_owner:PASSWORD@HOST/step19_staging_shared?sslmode=require
+STEP_21_STAGING_SHARED_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_staging_shared?sslmode=require
+STEP_21_STAGING_TENANT_OWNER_URL=postgresql://neondb_owner:PASSWORD@HOST/step19_staging_tenant_1?sslmode=require
+STEP_21_STAGING_TENANT_CONNECTOR_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/step19_staging_tenant_1?sslmode=require
+STEP_21_STAGING_SHARED_ORG_ID=replace-with-the-staging-shared-company-id
+STEP_21_STAGING_TENANT_ORG_ID=replace-with-the-staging-enterprise-company-id
+
+# The Worker's only database connection, set as a Worker secret named
+# DATABASE_URL in production. Local development uses the staging branch and its
+# data, never production.
+DATABASE_URL=postgresql://learn_mcp_connector:PASSWORD@HOST/neondb?sslmode=require
+
+# Evals and cross-client testing.
+STAGING_MCP_URL=https://learn-mcp-step-21-staging.your-subdomain.workers.dev/mcp
+STAGING_MCP_TOKEN=replace-with-a-staging-oauth-access-token
+ANTHROPIC_API_KEY=replace-with-an-eval-scoped-key
+
+# Stripe (test mode). Price IDs live in the Neon plans table, not here.
+STRIPE_SECRET_KEY=sk_test_replace-with-your-stripe-test-secret
+STRIPE_WEBHOOK_SECRET=whsec_replace-with-your-webhook-signing-secret
