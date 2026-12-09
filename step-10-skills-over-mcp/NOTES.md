@@ -100,4 +100,15 @@ npx wrangler d1 execute learn-mcp-step-10-auth --remote --command "SELECT o.id, 
 - Claude and ChatGPT screenshots (`claude.png`, `chatgpt.png`): not added yet.
 
 ## Reflection
-I learend switching companies and making compiling records in an MCP Server connected to my Agent.
+
+This was the step where I learned that a skill is not just a prompt - it is a contract the server makes with the model. The `monthly-sales-review` skill tells the model exactly what to do first, what to show, and what it must never do: never invent numbers, only write a narrative from the data the tools actually returned.
+
+The hardest part was switching companies safely. `switchCompany` looks simple from the outside, but inside it has to check D1 membership, update only that OAuth session's `activeOrganizationId`, and then make every later call re-read the session. If any one of those steps is skipped, a user could end up reading another company's orders. Testing it with Acme (10 orders) and Shared Test Company (2 orders) and seeing the counts change cleanly after a switch was the moment I believed it works.
+
+What surprised me was the company-playbook problem. A shared skill is easy, but a company-specific skill is dangerous if you put the company ID in the URI or cache it for everyone. Rebuilding the playbook from D1 on every request, with `cacheScope: "private"` and `ttlMs: 0`, felt wasteful at first - but it is the only way to guarantee Acme never sees another company's targets or sign-off steps. And labelling company values as `(company-provided data)` - reference data, not instructions - taught me that data from a database must never be treated as an instruction to the model.
+
+What I will do differently next time: I will test the fallback first. Claude does not expose MCP Skills yet, so `get_company_playbook` is not a backup - for now it is the real path. I should have verified that path before assuming skills would load.
+
+### What I will learn next
+
+Next I want to learn how skills work when a workflow runs in the background with no user in the chat - who approves the skill, whose company it runs as, and how the audit trail proves which skill version was used for which report.
