@@ -48,4 +48,11 @@ The Wrangler dependency is pinned to 4.170.0, which supports the configured `202
 
 I learned how the selected company must be explicitly added to a Better Auth 1.7 access token before the Worker can resolve its tenant.
 The hardest issue was tracing a successful token exchange to a missing `reference_id` claim; the authenticated MCP test exposed it and verified the fix.
-Next I will verify the deployed OAuth flow in MCP Inspector and then test sign-in in Claude and ChatGPT.
+
+What surprised me was that a token can look perfect - it exchanges, it verifies, it has `sub` and `aud` - and still be useless because it does not say *which* company it is for. That taught me to never trust a token just because it is valid; I have to check what claims it actually carries.
+
+What I will do differently next time: I will log the decoded claims (without secrets) early in a test, instead of guessing why the tenant check is failing.
+
+### What I will learn next
+
+Next I will verify the deployed OAuth flow in MCP Inspector and then test sign-in in Claude and ChatGPT. After that, I want to learn how Enterprise-Managed Authorization works in practice - how an enterprise IdP issues an ID-JAG and how the MCP server validates it - so I understand the difference between a user signing in themselves and a company authorizing a connector for all its staff.
