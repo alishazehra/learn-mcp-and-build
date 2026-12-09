@@ -30,3 +30,13 @@ npm run dev
 ```
 
 Connect the local `/mcp` endpoint in Claude and ChatGPT, then try opening the order form, creating an order, listing orders and viewing a sales summary. Deploy with `npm run deploy` when ready.
+
+## Reflection
+
+This step changed how I think about a tool. Before this, a tool just returned text. Now a tool can return a whole UI - a table, a form, a chart - that the user can actually touch.
+
+The hardest part was the silent failure. In Claude the widget just did not open, in ChatGPT it timed out. There was no clear error saying "your bundle is too big". I had to guess, check the build, and realize I was shipping React's development bundle. Switching to the production bundle fixed it, and that taught me that in Generative UI, size is not just performance - if the widget is too heavy, it never loads at all.
+
+What surprised me: the form and the tool have to agree perfectly. If the form sends a customer, product and quantity that the tool does not expect, the order just does not get created. The UI looks nice, but the real work is still the same tenant-scoped `create_order` from Step 7.
+
+What I will learn next: How to make widgets handle errors gracefully - for example, if creating an order fails, show the reason inside the widget instead of leaving the user staring at a blank form.
